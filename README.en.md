@@ -101,14 +101,20 @@ To save you from building POST/JSON requests by hand, we provide an **Apple-sign
 2. Configure the trigger:
    - **Sender**: Leave blank (so OTPs from any number will match).
    - **Message Contains**: Enter `code` (or `验证码` for Chinese OTPs).
-   - Select **Run Immediately** (and optionally turn off *Notify When Run* for silent delivery).
-3. Tap **Next** → **New Blank Automation**.
-4. Tap **Add Action**, search for **Run Shortcut**, and select it:
-   - Tap the light-blue **Shortcut** placeholder and choose **`SimpleSmsToBark`**.
-   - Tap the `>` disclosure arrow on the action and verify **Input** is set to **Shortcut Input**.
-5. Tap **Done** in the top-right corner.
+   - Keep **Automation** ON and turn **Ask Before Running** OFF (or select **Run Immediately**).
+3. Add action **Run Shortcut**:
+   - Choose **`SimpleSmsToBark`**.
+   - Expand the action, tap **Input**, and select **`Message`** (the chat-bubble option at the bottom).
+4. Tap back to save — you're all set!
 
-> **Tip (Multiple Keywords)**: Want to match both English (`code`) and Chinese (`验证码`) OTPs? Simply repeat Step 2 to create a second automation with the other keyword, pointing to the exact same `SimpleSmsToBark` shortcut.
+#### Visual Walkthrough
+
+| 1. Paste Bark URL(s) | 2. Select Input → Message | 3. Final Automation Setup |
+| :---: | :---: | :---: |
+| <img src="docs/images/ios-step1-shortcut.jpg" width="230" alt="Paste Bark URLs" /> | <img src="docs/images/ios-step2-select-input.jpg" width="230" alt="Select Message as input" /> | <img src="docs/images/ios-step3-automation-done.jpg" width="230" alt="Final automation config" /> |
+
+> **Tip (Multiple Keywords)**: Want to match both English (`code`) and Chinese (`验证码`) OTPs? Repeat Step 2 to create a second automation with the other keyword, pointing to the same `SimpleSmsToBark` shortcut.  
+> **Known iOS Limitation**: Apple's Shortcuts Message trigger does not expose which SIM slot (SIM 1 vs. SIM 2) received the SMS, unlike the Android app.
 
 ### Step 3: First-Run Permission & Managing Bark URLs Later
 - **First-run prompt**: The very first time it runs, iOS may ask *"Allow SimpleSmsToBark to send data to api.day.app?"* — tap **Always Allow** so all future OTPs forward silently.
