@@ -15,7 +15,7 @@
         android:paddingTop="22dp"
         android:paddingBottom="36dp">
 
-        <!-- 顶部品牌栏 -->
+        <!-- 顶部品牌栏：左侧标题 + 右侧「记录」与「版本更新」入口 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -29,30 +29,38 @@
                 android:layout_weight="1"
                 android:orientation="vertical">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="-0.02"
-                        android:text="简转短信"
-                        android:textColor="@color/text_primary"
-                        android:textSize="26sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                    android:letterSpacing="-0.02"
+                    android:text="简转短信"
+                    android:textColor="@color/text_primary"
+                    android:textSize="26sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="3dp"
                     android:text="双卡独立路由 · 验证码秒达 iPhone"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnOpenLogs"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_segment_selected"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="记录"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnCheckUpdate"
@@ -61,9 +69,9 @@
                 android:background="@drawable/bg_tag_sim1"
                 android:clickable="true"
                 android:focusable="true"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="10dp"
                 android:paddingVertical="6dp"
-                android:text="v1.1.0 · 检查更新"
+                android:text="v1.2.0"
                 android:textColor="@color/primary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
@@ -119,7 +127,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:lineSpacingMultiplier="1.2"
-                        android:text="请先在下方配置卡 1 或卡 2 的 Bark 地址"
+                        android:text="请先在下方为卡 1 或卡 2 添加 Bark 推送设备"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -159,13 +167,13 @@
                     android:background="@drawable/bg_pill_translucent"
                     android:paddingHorizontal="10dp"
                     android:paddingVertical="4dp"
-                    android:text="卡1 → 1 个 Bark"
+                    android:text="卡1 → 1台"
                     android:textColor="#FFFFFF"
                     android:textSize="11sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 双卡转发路由一体化卡片（Segmented Control 切换卡 1 / 卡 2） -->
+        <!-- 双卡转发路由一体化卡片（Segmented Control + 独立 Bark 设备列表管理） -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -185,7 +193,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="双卡 Bark 转发配置"
+                    android:text="双卡 Bark 推送管理"
                     android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -194,7 +202,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="每张手机卡独立配置，支持每行填 1 个 Bark 地址同时推给多台 iPhone"
+                    android:text="每张手机卡独立管理推送设备，未添加设备的卡不会转发"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -242,7 +250,6 @@
                     android:paddingVertical="10dp">
 
                     <ImageView
-                        android:id="@+id/ivActiveSimIcon"
                         android:layout_width="18dp"
                         android:layout_height="18dp"
                         android:contentDescription="@null"
@@ -255,8 +262,8 @@
                         android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="卡 1 · 授予手机卡权限后自动识别运营商与号码"
+                        android:maxLines="2"
+                        android:text="卡 1 · 正在检测手机卡状态..."
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -267,7 +274,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:hint="号码或备注（可选，推送到 iPhone 时会展示）"
+                    android:hint="本卡号码或备注（可选，如 138xxxx / 工作号）"
                     app:boxBackgroundColor="@color/bg_input"
                     app:boxCornerRadiusBottomEnd="12dp"
                     app:boxCornerRadiusBottomStart="12dp"
@@ -286,58 +293,66 @@
                         android:textSize="13sp" />
                 </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- 当前卡多行 Bark 地址 -->
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.FilledBox"
+                <!-- 已添加的 Bark 设备列表 -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:hint="Bark 推送地址（每行 1 个，支持填多个，留空不转发）"
-                    app:boxBackgroundColor="@color/bg_input"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
-                    app:boxStrokeWidth="0dp"
-                    app:boxStrokeWidthFocused="1.5dp">
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/etActiveSimBarkUrls"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:id="@+id/tvTargetListHeader"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="top|start"
-                        android:inputType="textMultiLine|textUri"
-                        android:lineSpacingMultiplier="1.25"
-                        android:maxLines="6"
-                        android:minLines="3"
+                        android:layout_weight="1"
+                        android:text="卡 1 接收设备"
                         android:textColor="@color/text_primary"
-                        android:textSize="13sp" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
 
-                <!-- 实时解析反馈 -->
+                    <TextView
+                        android:id="@+id/btnTestAllActiveSim"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp"
+                        android:text="全部测试"
+                        android:textColor="@color/primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
                 <TextView
-                    android:id="@+id/tvActiveSimParseHint"
+                    android:id="@+id/tvEmptyTargets"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="留空则不转发此卡短信；粘贴多个地址请换行分隔"
-                    android:textColor="@color/text_secondary"
+                    android:background="@drawable/bg_info_strip"
+                    android:gravity="center"
+                    android:paddingVertical="18dp"
+                    android:text="暂未添加 Bark 设备（此卡短信不会转发）"
+                    android:textColor="@color/text_muted"
                     android:textSize="12sp" />
 
-                <!-- 测试按钮 -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnTestActiveSim"
+                <LinearLayout
+                    android:id="@+id/containerTargets"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="14dp"
-                    android:text="发送测试验证码（卡 1）"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <!-- 添加新 Bark 设备按钮 -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddTarget"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="10dp"
+                    android:text="+ 添加 Bark 推送设备（卡 1）"
                     android:textSize="14sp"
                     android:textStyle="bold"
-                    app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_send"
-                    app:iconGravity="textStart"
-                    app:iconPadding="8dp"
-                    app:iconSize="16dp" />
+                    app:cornerRadius="14dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -345,7 +360,6 @@
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
             app:cardBackgroundColor="@color/bg_card"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
@@ -716,81 +730,6 @@
                         android:textSize="12sp"
                         app:cornerRadius="999dp" />
                 </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 最近转发记录卡片 -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/bg_card"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/stroke_card"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="最近转发记录"
-                        android:textColor="@color/text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnClearLogs"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
-                        android:text="清空"
-                        android:textColor="@color/primary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/emptyLogsView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="26dp">
-
-                    <ImageView
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:alpha="0.35"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_sms_bubble" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:text="暂无转发记录，点击上方测试按钮试试吧"
-                        android:textColor="@color/text_muted"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/containerLogs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="vertical" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

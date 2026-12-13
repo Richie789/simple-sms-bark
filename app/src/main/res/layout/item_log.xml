@@ -44,13 +44,22 @@
     </LinearLayout>
 
     <TextView
+        android:id="@+id/tvLogSenderNumber"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:textColor="@color/text_muted"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/tvLogBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
         android:ellipsize="end"
-        android:lineSpacingMultiplier="1.2"
-        android:maxLines="2"
+        android:lineSpacingMultiplier="1.25"
+        android:maxLines="3"
         android:textColor="@color/text_secondary"
         android:textSize="13sp" />
 

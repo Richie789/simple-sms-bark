@@ -64,6 +64,15 @@ object BarkSender {
         )
     }
 
+    fun sendToSingle(
+        target: BarkUrlParser.ParseResult,
+        sender: String,
+        body: String,
+        detection: SmsCodeDetector.DetectionResult,
+        simTag: String,
+        maxRetries: Int = 1
+    ): SendResult = sendToTarget(target.postUrl, sender, body, detection, simTag, maxRetries)
+
     private fun sendToTarget(
         postUrl: String,
         sender: String,
@@ -73,7 +82,7 @@ object BarkSender {
         maxRetries: Int
     ): SendResult {
         val title = buildTitle(sender, detection, simTag)
-        val fullBody = if (simTag.isNotBlank()) "[$simTag]\n$body" else body
+        val fullBody = buildBody(sender, body, simTag)
 
         val payload = JSONObject().apply {
             put("title", title)
@@ -122,6 +131,22 @@ object BarkSender {
             "验证码 ${detection.code} · $source$suffix"
         } else {
             "来自 $source 的短信$suffix"
+        }
+    }
+
+    internal fun buildBody(sender: String, body: String, simTag: String): String {
+        val headerLines = ArrayList<String>(2)
+        if (simTag.isNotBlank()) {
+            headerLines.add("接收卡：$simTag")
+        }
+        val cleanSender = sender.trim()
+        if (cleanSender.isNotBlank()) {
+            headerLines.add("发件号码：$cleanSender")
+        }
+        return if (headerLines.isEmpty()) {
+            body
+        } else {
+            "${headerLines.joinToString("\n")}\n────────\n$body"
         }
     }
 

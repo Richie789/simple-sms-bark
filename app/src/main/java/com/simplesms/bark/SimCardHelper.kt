@@ -8,10 +8,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 
 /**
  * 双卡（SIM 1 / SIM 2）信息读取与短信归属卡槽识别工具。
+ * 结合 SubscriptionManager 与 TelephonyManager.getSimState 双层兜底，
+ * 避免部分国产 ROM 隐藏号码或限制订阅列表时误报「未检测到插卡」。
  */
 object SimCardHelper {
 
@@ -19,14 +22,19 @@ object SimCardHelper {
         val slotNumber: Int, // 1 = 卡1, 2 = 卡2
         val subscriptionId: Int,
         val carrierName: String,
-        val phoneNumber: String
+        val phoneNumber: String,
+        val isInserted: Boolean = true
     ) {
         fun summaryText(): String {
             val parts = listOfNotNull(
                 carrierName.takeIf { it.isNotBlank() },
                 phoneNumber.takeIf { it.isNotBlank() }
             )
-            return if (parts.isEmpty()) "已插卡（未读到号码）" else parts.joinToString(" · ")
+            return if (parts.isEmpty()) {
+                "已插卡（系统未提供号码，可在下方自定义备注）"
+            } else {
+                parts.joinToString(" · ")
+            }
         }
     }
 
@@ -36,14 +44,10 @@ object SimCardHelper {
     )
 
     fun hasPhonePermission(context: Context): Boolean {
-        val stateOk = ContextCompat.checkSelfPermission(
+        return ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.READ_PHONE_STATE
         ) == PackageManager.PERMISSION_GRANTED
-        if (!stateOk) return false
-
-        // Android 11+ 读取本机号码建议同时具备 READ_PHONE_NUMBERS，若系统仅授了 READ_PHONE_STATE 也可读取卡槽与运营商
-        return true
     }
 
     fun hasPhoneNumbersPermission(context: Context): Boolean {
@@ -55,38 +59,87 @@ object SimCardHelper {
 
     @SuppressLint("MissingPermission")
     fun getActiveSimCards(context: Context): Map<Int, SimSlotInfo> {
-        if (!hasPhonePermission(context)) return emptyMap()
-        return try {
-            val subManager = context.getSystemService(SubscriptionManager::class.java)
-                ?: return emptyMap()
-            val list: List<SubscriptionInfo> = subManager.activeSubscriptionInfoList.orEmpty()
-            val result = LinkedHashMap<Int, SimSlotInfo>()
-            for (info in list) {
-                val slotNumber = info.simSlotIndex + 1
-                if (slotNumber !in 1..2) continue
-                val carrier = (info.displayName ?: info.carrierName ?: "").toString().trim()
-                val phone = readPhoneNumberSafe(context, subManager, info)
-                result[slotNumber] = SimSlotInfo(
-                    slotNumber = slotNumber,
-                    subscriptionId = info.subscriptionId,
-                    carrierName = carrier,
-                    phoneNumber = phone
-                )
+        val result = LinkedHashMap<Int, SimSlotInfo>()
+
+        // 第 1 层：通过 SubscriptionManager 读取精确的卡槽、运营商和号码
+        if (hasPhonePermission(context)) {
+            try {
+                val subManager = context.getSystemService(SubscriptionManager::class.java)
+                val list: List<SubscriptionInfo> = subManager?.activeSubscriptionInfoList.orEmpty()
+                for (info in list) {
+                    val slotNumber = info.simSlotIndex + 1
+                    if (slotNumber !in 1..2) continue
+                    val carrier = (info.displayName ?: info.carrierName ?: "").toString().trim()
+                    val phone = readPhoneNumberSafe(context, subManager, info)
+                    result[slotNumber] = SimSlotInfo(
+                        slotNumber = slotNumber,
+                        subscriptionId = info.subscriptionId,
+                        carrierName = carrier,
+                        phoneNumber = phone,
+                        isInserted = true
+                    )
+                }
+            } catch (_: Exception) {
+                // 忽略异常，继续走第 2 层 TelephonyManager 兜底
             }
-            result
-        } catch (_: Exception) {
-            emptyMap()
         }
+
+        // 第 2 层：使用 TelephonyManager.getSimState(slotIndex) 兜底检测物理插卡状态
+        try {
+            val tm = context.getSystemService(TelephonyManager::class.java)
+            if (tm != null) {
+                val slotCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    tm.activeModemCount.coerceIn(1, 2)
+                } else {
+                    @Suppress("DEPRECATION")
+                    tm.phoneCount.coerceIn(1, 2)
+                }
+
+                for (slotIndex in 0 until slotCount) {
+                    val slotNumber = slotIndex + 1
+                    if (result.containsKey(slotNumber)) continue
+
+                    val simState = try {
+                        tm.getSimState(slotIndex)
+                    } catch (_: Exception) {
+                        TelephonyManager.SIM_STATE_UNKNOWN
+                    }
+
+                    val inserted = simState == TelephonyManager.SIM_STATE_READY ||
+                        simState == TelephonyManager.SIM_STATE_PIN_REQUIRED ||
+                        simState == TelephonyManager.SIM_STATE_PUK_REQUIRED ||
+                        simState == TelephonyManager.SIM_STATE_NETWORK_LOCKED
+
+                    if (inserted) {
+                        val fallbackCarrier = if (slotNumber == 1) {
+                            (tm.simOperatorName ?: tm.networkOperatorName ?: "").trim()
+                        } else {
+                            ""
+                        }
+                        result[slotNumber] = SimSlotInfo(
+                            slotNumber = slotNumber,
+                            subscriptionId = -1,
+                            carrierName = fallbackCarrier,
+                            phoneNumber = "",
+                            isInserted = true
+                        )
+                    }
+                }
+            }
+        } catch (_: Exception) {
+        }
+
+        return result
     }
 
     @SuppressLint("MissingPermission")
     @Suppress("DEPRECATION")
     private fun readPhoneNumberSafe(
         context: Context,
-        subManager: SubscriptionManager,
+        subManager: SubscriptionManager?,
         info: SubscriptionInfo
     ): String {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && subManager != null) {
             if (hasPhoneNumbersPermission(context)) {
                 try {
                     val num = subManager.getPhoneNumber(info.subscriptionId).trim()
@@ -110,7 +163,6 @@ object SimCardHelper {
         val extras = intent.extras
 
         if (extras != null) {
-            // 1. 优先通过 subscriptionId 匹配 SubscriptionManager（最准确）
             val subIdKeys = listOf(
                 "subscription",
                 SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
@@ -129,7 +181,6 @@ object SimCardHelper {
                 }
             }
 
-            // 2. 兜底读取厂商广播中的 slot / simId / phone（通常 0 表示卡1，1 表示卡2）
             val slotKeys = listOf(
                 "slot",
                 "simId",
@@ -149,7 +200,6 @@ object SimCardHelper {
             }
         }
 
-        // 3. 兜底：若只插了一张卡，则归属该卡；否则默认卡 1
         if (activeSims.size == 1) {
             val only = activeSims.values.first()
             return ResolvedSim(only.slotNumber, only)
@@ -157,12 +207,6 @@ object SimCardHelper {
         return ResolvedSim(1, activeSims[1])
     }
 
-    /**
-     * 构建展示在 iPhone 推送中的卡标识，例如：
-     * - "卡1 · 13800138000"
-     * - "卡2 · 中国联通"
-     * - "卡1"
-     */
     fun buildSimDisplayTag(
         slotNumber: Int,
         customLabel: String,

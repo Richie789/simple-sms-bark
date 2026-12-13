@@ -7,7 +7,7 @@ import android.provider.Telephony
 import java.util.concurrent.Executors
 
 /**
- * 接收系统短信广播：识别卡 1 / 卡 2，拼接长短信并推送到该卡对应的 N 个 Bark 目标。
+ * 接收系统短信广播：识别卡 1 / 卡 2，拼接长短信并推送到该卡对应的 N 个 Bark 设备。
  */
 class SmsReceiver : BroadcastReceiver() {
 
@@ -26,10 +26,8 @@ class SmsReceiver : BroadcastReceiver() {
         // 识别该短信来自卡 1 还是卡 2
         val resolvedSim = SimCardHelper.resolveSimFromIntent(context, intent)
         val slotNumber = resolvedSim.slotNumber
-        val rawBarkUrls = Prefs.getSimBarkUrls(context, slotNumber)
-        val targets = BarkUrlParser.parseMultiple(rawBarkUrls).validTargets
+        val targets = Prefs.getValidParsedTargets(context, slotNumber)
         if (targets.isEmpty()) {
-            // 该卡未配置 Bark 地址，按用户意图不转发
             return
         }
 
@@ -39,12 +37,12 @@ class SmsReceiver : BroadcastReceiver() {
             detectedInfo = resolvedSim.detectedInfo
         )
 
-        // 将同一发件人的多段长短信合并为一条完整内容
+        // 将同一发件号码的多段长短信合并为一条完整内容
         val grouped = LinkedHashMap<String, StringBuilder>()
         for (sms in messages) {
-            val sender = sms.displayOriginatingAddress ?: sms.originatingAddress ?: "未知号码"
+            val senderNumber = sms.displayOriginatingAddress ?: sms.originatingAddress ?: "未知号码"
             val body = sms.displayMessageBody ?: sms.messageBody ?: ""
-            grouped.getOrPut(sender) { StringBuilder() }.append(body)
+            grouped.getOrPut(senderNumber) { StringBuilder() }.append(body)
         }
 
         val onlyCode = Prefs.isOnlyVerificationCode(context)
@@ -53,7 +51,7 @@ class SmsReceiver : BroadcastReceiver() {
 
         executor.execute {
             try {
-                for ((sender, bodyBuilder) in grouped) {
+                for ((senderNumber, bodyBuilder) in grouped) {
                     val fullBody = bodyBuilder.toString().trim()
                     if (fullBody.isEmpty()) continue
 
@@ -64,7 +62,7 @@ class SmsReceiver : BroadcastReceiver() {
 
                     val batchResult = BarkSender.sendSmsToMultiple(
                         targets = targets,
-                        sender = sender,
+                        sender = senderNumber,
                         body = fullBody,
                         detection = detection,
                         simTag = simTag
@@ -76,7 +74,7 @@ class SmsReceiver : BroadcastReceiver() {
                             if (batchResult.total == 1) {
                                 "${codePart}已转发"
                             } else {
-                                "${codePart}已转发至 ${batchResult.successCount}/${batchResult.total} 个 Bark"
+                                "${codePart}已转发至 ${batchResult.successCount}/${batchResult.total} 台设备"
                             }
                         batchResult.anySuccess ->
                             "${codePart}部分成功 (${batchResult.successCount}/${batchResult.total})：${batchResult.lastError}"
@@ -84,10 +82,11 @@ class SmsReceiver : BroadcastReceiver() {
                             "失败：${batchResult.lastError ?: "未知错误"}"
                     }
 
-                    val logSender = "[卡$slotNumber] ${detection.brand ?: sender}"
                     Prefs.addLog(
                         context = appContext,
-                        sender = logSender,
+                        slotNumber = slotNumber,
+                        sender = detection.brand ?: senderNumber,
+                        senderNumber = senderNumber,
                         body = fullBody,
                         success = batchResult.allSuccess,
                         statusText = status

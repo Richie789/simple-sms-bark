@@ -36,6 +36,18 @@ class SimCardAndUpdateTest {
     }
 
     @Test
+    fun barkBodyIncludesSimAndSenderNumber() {
+        val body = BarkSender.buildBody(
+            sender = "106901234567",
+            body = "【微信】您的验证码是 849201",
+            simTag = "卡1 · 13800138000"
+        )
+        assertTrue(body.contains("接收卡：卡1 · 13800138000"))
+        assertTrue(body.contains("发件号码：106901234567"))
+        assertTrue(body.contains("【微信】您的验证码是 849201"))
+    }
+
+    @Test
     fun semanticVersionComparison() {
         assertTrue(UpdateChecker.isNewerVersion("1.1.0", "1.2.0"))
         assertTrue(UpdateChecker.isNewerVersion("1.1.0", "v1.1.1"))

@@ -2,10 +2,7 @@ package com.simplesms.bark
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -25,7 +22,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
 import com.simplesms.bark.databinding.ActivityMainBinding
 import java.io.File
 import java.util.concurrent.Executors
@@ -62,12 +61,6 @@ class MainActivity : AppCompatActivity() {
         refreshUi()
     }
 
-    private val logUpdateReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            renderLogs()
-        }
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -78,25 +71,6 @@ class MainActivity : AppCompatActivity() {
         checkForUpdates(manual = false)
     }
 
-    override fun onStart() {
-        super.onStart()
-        val filter = IntentFilter(SmsReceiver.ACTION_LOG_UPDATED)
-        ContextCompat.registerReceiver(
-            this,
-            logUpdateReceiver,
-            filter,
-            ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-    }
-
-    override fun onStop() {
-        super.onStop()
-        try {
-            unregisterReceiver(logUpdateReceiver)
-        } catch (_: Exception) {
-        }
-    }
-
     override fun onResume() {
         super.onResume()
         refreshUi()
@@ -104,6 +78,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun initViews() {
         binding.switchOnlyCode.isChecked = Prefs.isOnlyVerificationCode(this)
+
+        binding.btnOpenLogs.setOnClickListener {
+            startActivity(Intent(this, LogsActivity::class.java))
+        }
 
         binding.tabSim1.setOnClickListener { selectSimTab(1) }
         binding.tabSim2.setOnClickListener { selectSimTab(2) }
@@ -113,13 +91,13 @@ class MainActivity : AppCompatActivity() {
             Prefs.setSimLabel(this, selectedSlot, text)
         })
 
-        binding.etActiveSimBarkUrls.addTextChangedListener(simpleWatcher { text ->
-            if (suppressInputEvents) return@simpleWatcher
-            Prefs.setSimBarkUrls(this, selectedSlot, text)
-            updateActiveSimParseHint(text)
-            updateSegmentLabels()
-            updateHeroCard()
-        })
+        binding.btnAddTarget.setOnClickListener {
+            showAddBarkTargetDialog(selectedSlot)
+        }
+
+        binding.btnTestAllActiveSim.setOnClickListener {
+            sendTestToAllTargets(selectedSlot)
+        }
 
         binding.switchMaster.setOnCheckedChangeListener { _, isChecked ->
             if (suppressSwitchEvent) return@setOnCheckedChangeListener
@@ -127,7 +105,7 @@ class MainActivity : AppCompatActivity() {
                 if (!Prefs.hasAnyValidBarkTarget(this)) {
                     Toast.makeText(
                         this,
-                        "请至少为卡 1 或卡 2 填写一个有效的 Bark 地址",
+                        "请先为卡 1 或卡 2 添加至少一个 Bark 推送设备",
                         Toast.LENGTH_SHORT
                     ).show()
                     setSwitchCheckedSilently(false)
@@ -156,10 +134,6 @@ class MainActivity : AppCompatActivity() {
             updateHeroCard()
         }
 
-        binding.btnTestActiveSim.setOnClickListener {
-            sendTestMessageForSlot(selectedSlot)
-        }
-
         binding.btnSmsPerm.setOnClickListener { requestSmsPermissions() }
         binding.btnPhonePerm.setOnClickListener { requestPhonePermissions() }
 
@@ -171,12 +145,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnBatteryOpt.setOnClickListener { requestIgnoreBatteryOptimizations() }
 
-        binding.btnClearLogs.setOnClickListener {
-            Prefs.clearLogs(this)
-            renderLogs()
-        }
-
-        binding.btnCheckUpdate.text = "v${getCurrentVersionName()} · 检查更新"
+        binding.btnCheckUpdate.text = "v${getCurrentVersionName()}"
         binding.btnCheckUpdate.setOnClickListener {
             val cached = latestReleaseCache
             if (cached != null) {
@@ -197,27 +166,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun selectSimTab(slotNumber: Int) {
         selectedSlot = slotNumber
-        bindActiveSimEditor()
+        bindActiveSimSection()
         updateSegmentStyles()
     }
 
-    private fun bindActiveSimEditor() {
+    private fun bindActiveSimSection() {
         suppressInputEvents = true
         binding.etActiveSimLabel.setText(Prefs.getSimLabel(this, selectedSlot))
-        val urls = Prefs.getSimBarkUrls(this, selectedSlot)
-        binding.etActiveSimBarkUrls.setText(urls)
         suppressInputEvents = false
 
-        binding.btnTestActiveSim.text = "发送测试验证码（卡 $selectedSlot）"
+        binding.tvTargetListHeader.text = "卡 $selectedSlot 接收设备"
+        binding.btnAddTarget.text = "+ 添加 Bark 推送设备（卡 $selectedSlot）"
         updateActiveSimDetectedBanner()
-        updateActiveSimParseHint(urls)
+        renderBarkTargetsList()
     }
 
     private fun refreshUi() {
         activeSims = SimCardHelper.getActiveSimCards(this)
-        bindActiveSimEditor()
+        bindActiveSimSection()
         updateSegmentStyles()
         updateSegmentLabels()
+        updateLogsButtonLabel()
 
         val smsGranted = hasSmsPermissions()
         val enabled = Prefs.isEnabled(this) && smsGranted && Prefs.hasAnyValidBarkTarget(this)
@@ -228,7 +197,11 @@ class MainActivity : AppCompatActivity() {
 
         updatePermissionRows()
         updateHeroCard()
-        renderLogs()
+    }
+
+    private fun updateLogsButtonLabel() {
+        val count = Prefs.getLogs(this).size
+        binding.btnOpenLogs.text = if (count > 0) "记录 ($count)" else "记录"
     }
 
     private fun updateSegmentStyles() {
@@ -253,25 +226,210 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateSegmentLabels() {
-        val sim1Count = BarkUrlParser.parseMultiple(Prefs.getSimBarkUrls(this, 1)).validTargets.size
-        val sim2Count = BarkUrlParser.parseMultiple(Prefs.getSimBarkUrls(this, 2)).validTargets.size
-        binding.tabSim1.text = if (sim1Count > 0) "卡 1 · $sim1Count 个" else "卡 1"
-        binding.tabSim2.text = if (sim2Count > 0) "卡 2 · $sim2Count 个" else "卡 2"
+        val sim1Count = Prefs.getValidParsedTargets(this, 1).size
+        val sim2Count = Prefs.getValidParsedTargets(this, 2).size
+        binding.tabSim1.text = if (sim1Count > 0) "卡 1 · $sim1Count 台" else "卡 1"
+        binding.tabSim2.text = if (sim2Count > 0) "卡 2 · $sim2Count 台" else "卡 2"
     }
 
     private fun updateActiveSimDetectedBanner() {
+        val info = activeSims[selectedSlot]
+        if (info != null) {
+            binding.tvActiveSimDetected.text = "卡 $selectedSlot：${info.summaryText()}"
+            binding.tvActiveSimDetected.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+            return
+        }
         if (!SimCardHelper.hasPhonePermission(this)) {
             binding.tvActiveSimDetected.text = "卡 $selectedSlot · 授予手机卡权限后自动识别运营商与号码"
             binding.tvActiveSimDetected.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-            return
-        }
-        val info = activeSims[selectedSlot]
-        if (info != null) {
-            binding.tvActiveSimDetected.text = "已识别卡 $selectedSlot：${info.summaryText()}"
-            binding.tvActiveSimDetected.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
         } else {
             binding.tvActiveSimDetected.text = "卡 $selectedSlot · 当前未检测到插卡（仍可预先配置）"
             binding.tvActiveSimDetected.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        }
+    }
+
+    private fun renderBarkTargetsList() {
+        val targets = Prefs.getSimBarkTargets(this, selectedSlot)
+        binding.containerTargets.removeAllViews()
+
+        if (targets.isEmpty()) {
+            binding.tvEmptyTargets.visibility = View.VISIBLE
+            binding.tvEmptyTargets.text = "暂未添加 Bark 设备（卡 $selectedSlot 短信不会转发）"
+            binding.btnTestAllActiveSim.visibility = View.GONE
+            return
+        }
+
+        binding.tvEmptyTargets.visibility = View.GONE
+        binding.btnTestAllActiveSim.visibility = if (targets.size >= 2) View.VISIBLE else View.GONE
+
+        val inflater = LayoutInflater.from(this)
+        targets.forEachIndexed { index, target ->
+            val row = inflater.inflate(R.layout.item_bark_target, binding.containerTargets, false)
+            row.findViewById<TextView>(R.id.tvTargetName).text = target.displayTitle(index)
+            row.findViewById<TextView>(R.id.tvTargetUrl).text = target.rawUrl
+
+            val btnTest = row.findViewById<MaterialButton>(R.id.btnTargetTest)
+            btnTest.setOnClickListener {
+                sendTestToSingleTarget(selectedSlot, target, btnTest)
+            }
+
+            row.findViewById<TextView>(R.id.btnTargetDelete).setOnClickListener {
+                Prefs.removeSimBarkTarget(this, selectedSlot, target.id)
+                renderBarkTargetsList()
+                updateSegmentLabels()
+                updateHeroCard()
+                Toast.makeText(this, "已移除 ${target.displayTitle(index)}", Toast.LENGTH_SHORT).show()
+            }
+
+            binding.containerTargets.addView(row)
+        }
+    }
+
+    private fun showAddBarkTargetDialog(slotNumber: Int) {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_bark, null)
+        val etName = dialogView.findViewById<TextInputEditText>(R.id.etDialogTargetName)
+        val etUrl = dialogView.findViewById<TextInputEditText>(R.id.etDialogTargetUrl)
+        val tvHint = dialogView.findViewById<TextView>(R.id.tvDialogUrlHint)
+
+        etUrl.addTextChangedListener(simpleWatcher { text ->
+            if (text.isBlank()) {
+                tvHint.text = "直接从 iPhone Bark 首页复制粘贴即可，自动识别并清洗"
+                tvHint.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+                return@simpleWatcher
+            }
+            val parsed = BarkUrlParser.parse(text)
+            if (parsed.isSuccess) {
+                tvHint.text = "✓ 已识别：${parsed.getOrThrow().baseUrl}"
+                tvHint.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
+            } else {
+                tvHint.text = parsed.exceptionOrNull()?.message ?: "地址格式不正确"
+                tvHint.setTextColor(ContextCompat.getColor(this, R.color.status_error))
+            }
+        })
+
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle("为卡 $slotNumber 添加 Bark 设备")
+            .setView(dialogView)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("添加", null)
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val rawUrl = etUrl.text?.toString().orEmpty()
+                val parsed = BarkUrlParser.parse(rawUrl)
+                if (parsed.isFailure) {
+                    tvHint.text = parsed.exceptionOrNull()?.message ?: "请填写有效的 Bark 地址"
+                    tvHint.setTextColor(ContextCompat.getColor(this, R.color.status_error))
+                    return@setOnClickListener
+                }
+                val cleanUrl = parsed.getOrThrow().baseUrl
+                val name = etName.text?.toString().orEmpty().trim()
+                Prefs.addSimBarkTarget(this, slotNumber, name, cleanUrl)
+                dialog.dismiss()
+                renderBarkTargetsList()
+                updateSegmentLabels()
+                updateHeroCard()
+                Toast.makeText(this, "已添加到卡 $slotNumber", Toast.LENGTH_SHORT).show()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun sendTestToSingleTarget(slotNumber: Int, target: BarkTarget, button: MaterialButton) {
+        val parsed = BarkUrlParser.parse(target.rawUrl).getOrElse { err ->
+            Toast.makeText(this, err.message ?: "Bark 地址无效", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val simTag = SimCardHelper.buildSimDisplayTag(
+            slotNumber = slotNumber,
+            customLabel = Prefs.getSimLabel(this, slotNumber),
+            detectedInfo = activeSims[slotNumber]
+        )
+
+        button.isEnabled = false
+        button.text = "..."
+
+        val testBody = "【简转短信】来自 $simTag 的测试短信，您的验证码是 123456，5分钟内有效。"
+        val detection = SmsCodeDetector.analyze(testBody)
+
+        ioExecutor.execute {
+            val res = BarkSender.sendToSingle(
+                target = parsed,
+                sender = "106900001234",
+                body = testBody,
+                detection = detection,
+                simTag = simTag,
+                maxRetries = 1
+            )
+            val statusText = if (res.success) "测试成功（单设备）" else "测试失败：${res.message}"
+            Prefs.addLog(
+                context = this,
+                slotNumber = slotNumber,
+                sender = "测试短信",
+                senderNumber = "106900001234",
+                body = testBody,
+                success = res.success,
+                statusText = statusText
+            )
+            runOnUiThread {
+                button.isEnabled = true
+                button.text = "测试"
+                updateLogsButtonLabel()
+                Toast.makeText(
+                    this,
+                    if (res.success) "发送成功！请查看对应的 iPhone" else statusText,
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun sendTestToAllTargets(slotNumber: Int) {
+        val targets = Prefs.getValidParsedTargets(this, slotNumber)
+        if (targets.isEmpty()) return
+
+        val simTag = SimCardHelper.buildSimDisplayTag(
+            slotNumber = slotNumber,
+            customLabel = Prefs.getSimLabel(this, slotNumber),
+            detectedInfo = activeSims[slotNumber]
+        )
+
+        binding.btnTestAllActiveSim.isEnabled = false
+        binding.btnTestAllActiveSim.text = "发送中..."
+
+        val testBody = "【简转短信】来自 $simTag 的群发测试，您的验证码是 123456，5分钟内有效。"
+        val detection = SmsCodeDetector.analyze(testBody)
+
+        ioExecutor.execute {
+            val batch = BarkSender.sendSmsToMultiple(
+                targets = targets,
+                sender = "106900001234",
+                body = testBody,
+                detection = detection,
+                simTag = simTag,
+                maxRetries = 1
+            )
+            val statusText = when {
+                batch.allSuccess -> "全部测试成功（${batch.successCount}/${batch.total} 台）"
+                batch.anySuccess -> "部分成功（${batch.successCount}/${batch.total}）：${batch.lastError}"
+                else -> "测试失败：${batch.lastError}"
+            }
+            Prefs.addLog(
+                context = this,
+                slotNumber = slotNumber,
+                sender = "测试短信",
+                senderNumber = "106900001234",
+                body = testBody,
+                success = batch.allSuccess,
+                statusText = statusText
+            )
+            runOnUiThread {
+                binding.btnTestAllActiveSim.isEnabled = true
+                binding.btnTestAllActiveSim.text = "全部测试"
+                updateLogsButtonLabel()
+                Toast.makeText(this, statusText, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -281,39 +439,11 @@ class MainActivity : AppCompatActivity() {
         suppressSwitchEvent = false
     }
 
-    private fun updateActiveSimParseHint(raw: String) {
-        if (raw.isBlank()) {
-            binding.tvActiveSimParseHint.text = "留空则不转发卡 $selectedSlot 短信；粘贴多个地址请换行分隔"
-            binding.tvActiveSimParseHint.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-            return
-        }
-        val parsed = BarkUrlParser.parseMultiple(raw)
-        val validCount = parsed.validTargets.size
-        val invalidList = parsed.invalidEntries
-
-        when {
-            validCount > 0 && invalidList.isEmpty() -> {
-                binding.tvActiveSimParseHint.text = "✓ 已识别 $validCount 个有效 Bark 目标"
-                binding.tvActiveSimParseHint.setTextColor(ContextCompat.getColor(this, R.color.status_ok))
-            }
-            validCount > 0 && invalidList.isNotEmpty() -> {
-                val firstErr = invalidList.first()
-                binding.tvActiveSimParseHint.text = "已识别 $validCount 个目标，第 ${firstErr.lineNumber} 行有误：${firstErr.reason}"
-                binding.tvActiveSimParseHint.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
-            }
-            else -> {
-                val firstErr = invalidList.firstOrNull()
-                binding.tvActiveSimParseHint.text = firstErr?.let { "第 ${it.lineNumber} 行有误：${it.reason}" } ?: "未识别到有效的 Bark 地址"
-                binding.tvActiveSimParseHint.setTextColor(ContextCompat.getColor(this, R.color.status_error))
-            }
-        }
-    }
-
     private fun updateHeroCard() {
         val enabled = Prefs.isEnabled(this)
         val smsOk = hasSmsPermissions()
-        val sim1Count = BarkUrlParser.parseMultiple(Prefs.getSimBarkUrls(this, 1)).validTargets.size
-        val sim2Count = BarkUrlParser.parseMultiple(Prefs.getSimBarkUrls(this, 2)).validTargets.size
+        val sim1Count = Prefs.getValidParsedTargets(this, 1).size
+        val sim2Count = Prefs.getValidParsedTargets(this, 2).size
         val hasTarget = sim1Count > 0 || sim2Count > 0
         val onlyCode = Prefs.isOnlyVerificationCode(this)
 
@@ -347,8 +477,8 @@ class MainActivity : AppCompatActivity() {
                     binding.tvHeroBadge.setBackgroundResource(R.drawable.bg_info_strip)
                     binding.tvHeroBadge.text = "● 等待配置"
                     binding.tvHeroBadge.setTextColor(ContextCompat.getColor(this, R.color.status_warn))
-                    binding.tvHeroTitle.text = "尚未配置推送目标"
-                    binding.tvMasterStatus.text = "请先在下方为卡 1 或卡 2 粘贴 iPhone 的 Bark 地址"
+                    binding.tvHeroTitle.text = "尚未添加推送设备"
+                    binding.tvMasterStatus.text = "请先在下方为卡 1 或卡 2 添加 Bark 推送设备"
                 }
                 !smsOk -> {
                     binding.tvHeroBadge.setBackgroundResource(R.drawable.bg_info_strip)
@@ -378,18 +508,16 @@ class MainActivity : AppCompatActivity() {
         binding.btnSmsPerm.visibility = if (smsOk) View.GONE else View.VISIBLE
 
         val phoneOk = SimCardHelper.hasPhonePermission(this)
-        val numbersOk = SimCardHelper.hasPhoneNumbersPermission(this)
-        val fullPhoneOk = phoneOk && numbersOk
-        binding.tvPhonePermStatus.text = when {
-            fullPhoneOk -> "已开启双卡与本机号识别"
-            phoneOk -> "已授权卡槽识别，建议补充号码权限"
-            else -> "用于区分卡 1 / 卡 2 与读本机号"
+        binding.tvPhonePermStatus.text = if (phoneOk) {
+            "已授权读取双卡状态"
+        } else {
+            "用于区分卡 1 / 卡 2 与读运营商"
         }
         binding.tvPhonePermStatus.setTextColor(
-            ContextCompat.getColor(this, if (fullPhoneOk) R.color.text_secondary else R.color.status_warn)
+            ContextCompat.getColor(this, if (phoneOk) R.color.text_secondary else R.color.status_warn)
         )
-        binding.badgePhoneOk.visibility = if (fullPhoneOk) View.VISIBLE else View.GONE
-        binding.btnPhonePerm.visibility = if (fullPhoneOk) View.GONE else View.VISIBLE
+        binding.badgePhoneOk.visibility = if (phoneOk) View.VISIBLE else View.GONE
+        binding.btnPhonePerm.visibility = if (phoneOk) View.GONE else View.VISIBLE
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             binding.rowNotifPerm.visibility = View.VISIBLE
@@ -412,117 +540,6 @@ class MainActivity : AppCompatActivity() {
         )
         binding.badgeBatteryOk.visibility = if (batteryIgnored) View.VISIBLE else View.GONE
         binding.btnBatteryOpt.visibility = if (batteryIgnored) View.GONE else View.VISIBLE
-    }
-
-    private fun renderLogs() {
-        val logs = Prefs.getLogs(this)
-        binding.containerLogs.removeAllViews()
-        if (logs.isEmpty()) {
-            binding.emptyLogsView.visibility = View.VISIBLE
-            return
-        }
-        binding.emptyLogsView.visibility = View.GONE
-
-        val inflater = LayoutInflater.from(this)
-        for (item in logs) {
-            val row = inflater.inflate(R.layout.item_log, binding.containerLogs, false)
-            val badgeView = row.findViewById<TextView>(R.id.tvLogSimBadge)
-            val senderView = row.findViewById<TextView>(R.id.tvLogSender)
-
-            // 解析 [卡1] / [卡2] 前缀并渲染色标胶囊
-            when {
-                item.sender.startsWith("[卡2]") -> {
-                    badgeView.visibility = View.VISIBLE
-                    badgeView.text = "卡 2"
-                    badgeView.setBackgroundResource(R.drawable.bg_tag_sim2)
-                    badgeView.setTextColor(ContextCompat.getColor(this, R.color.indigo_sim2))
-                    senderView.text = item.sender.removePrefix("[卡2]").trim()
-                }
-                item.sender.startsWith("[卡1]") -> {
-                    badgeView.visibility = View.VISIBLE
-                    badgeView.text = "卡 1"
-                    badgeView.setBackgroundResource(R.drawable.bg_tag_sim1)
-                    badgeView.setTextColor(ContextCompat.getColor(this, R.color.primary))
-                    senderView.text = item.sender.removePrefix("[卡1]").trim()
-                }
-                else -> {
-                    badgeView.visibility = View.GONE
-                    senderView.text = item.sender
-                }
-            }
-
-            row.findViewById<TextView>(R.id.tvLogTime).text = item.timestamp
-            row.findViewById<TextView>(R.id.tvLogBody).text = item.preview
-            val tvStatus = row.findViewById<TextView>(R.id.tvLogStatus)
-            tvStatus.text = item.statusText
-            tvStatus.setTextColor(
-                ContextCompat.getColor(
-                    this,
-                    if (item.success) R.color.status_ok else R.color.status_error
-                )
-            )
-            binding.containerLogs.addView(row)
-        }
-    }
-
-    private fun sendTestMessageForSlot(slotNumber: Int) {
-        val rawUrls = Prefs.getSimBarkUrls(this, slotNumber)
-        val parsed = BarkUrlParser.parseMultiple(rawUrls)
-        if (parsed.validTargets.isEmpty()) {
-            val errMsg = parsed.invalidEntries.firstOrNull()?.reason
-                ?: "请先为卡 $slotNumber 填写至少一个 Bark 地址"
-            Toast.makeText(this, errMsg, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val simTag = SimCardHelper.buildSimDisplayTag(
-            slotNumber = slotNumber,
-            customLabel = Prefs.getSimLabel(this, slotNumber),
-            detectedInfo = activeSims[slotNumber]
-        )
-
-        binding.btnTestActiveSim.isEnabled = false
-        binding.btnTestActiveSim.text = "正在推送至 ${parsed.validTargets.size} 个 Bark..."
-
-        val testBody = "【简转短信】来自 $simTag 的测试短信，您的验证码是 123456，5分钟内有效。"
-        val detection = SmsCodeDetector.analyze(testBody)
-
-        ioExecutor.execute {
-            val batchResult = BarkSender.sendSmsToMultiple(
-                targets = parsed.validTargets,
-                sender = "测试短信",
-                body = testBody,
-                detection = detection,
-                simTag = simTag,
-                maxRetries = 1
-            )
-            val statusText = when {
-                batchResult.allSuccess ->
-                    "测试成功（${batchResult.successCount}/${batchResult.total} 个 Bark）"
-                batchResult.anySuccess ->
-                    "部分成功（${batchResult.successCount}/${batchResult.total}）：${batchResult.lastError}"
-                else ->
-                    "测试失败：${batchResult.lastError}"
-            }
-            Prefs.addLog(
-                context = this,
-                sender = "[卡$slotNumber] 测试",
-                body = testBody,
-                success = batchResult.allSuccess,
-                statusText = statusText
-            )
-            runOnUiThread {
-                binding.btnTestActiveSim.isEnabled = true
-                binding.btnTestActiveSim.text = "发送测试验证码（卡 $selectedSlot）"
-                renderLogs()
-                val tip = if (batchResult.allSuccess) {
-                    "卡 $slotNumber 测试成功！已推送至 ${batchResult.successCount} 个 Bark"
-                } else {
-                    statusText
-                }
-                Toast.makeText(this, tip, Toast.LENGTH_LONG).show()
-            }
-        }
     }
 
     private fun hasSmsPermissions(): Boolean {
@@ -594,9 +611,9 @@ class MainActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            pInfo.versionName ?: "1.1.0"
+            pInfo.versionName ?: "1.2.0"
         } catch (_: Exception) {
-            "1.1.0"
+            "1.2.0"
         }
     }
 
@@ -624,7 +641,7 @@ class MainActivity : AppCompatActivity() {
                         showUpdateDialog(result.release)
                     }
                     is UpdateChecker.CheckResult.UpToDate -> {
-                        binding.btnCheckUpdate.text = "v$currentVersion · 检查更新"
+                        binding.btnCheckUpdate.text = "v$currentVersion"
                         if (manual) {
                             Toast.makeText(
                                 this,
@@ -634,7 +651,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     is UpdateChecker.CheckResult.Error -> {
-                        binding.btnCheckUpdate.text = "v$currentVersion · 检查更新"
+                        binding.btnCheckUpdate.text = "v$currentVersion"
                         if (manual) {
                             Toast.makeText(this, result.message, Toast.LENGTH_LONG).show()
                         }
@@ -668,8 +685,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun downloadAndInstallApk(downloadUrl: String, versionName: String) {
-        var progressDialog: AlertDialog? = null
-        progressDialog = MaterialAlertDialogBuilder(this)
+        val progressDialog = MaterialAlertDialogBuilder(this)
             .setTitle("正在下载 v$versionName")
             .setMessage("已下载 0%，请稍候...")
             .setCancelable(false)
@@ -682,12 +698,12 @@ class MainActivity : AppCompatActivity() {
                 versionName = versionName
             ) { percent ->
                 runOnUiThread {
-                    progressDialog?.setMessage("已下载 $percent%，请稍候...")
+                    progressDialog.setMessage("已下载 $percent%，请稍候...")
                 }
             }
 
             runOnUiThread {
-                progressDialog?.dismiss()
+                progressDialog.dismiss()
                 if (result.isSuccess) {
                     installApkFile(result.getOrThrow())
                 } else {

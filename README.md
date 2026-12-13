@@ -20,11 +20,12 @@ Many existing SMS forwarders are feature-packed Swiss Army knives with 20+ chann
 
 **SimpleSmsBark** strips away everything you don't need:
 - **Single-Screen Polished UI**: Dynamic hero status card, segmented SIM 1 / SIM 2 switcher, clean icon-based permission checklist — configure everything in 30 seconds.
-- **Dual-SIM Independent Routing (SIM 1 & SIM 2 → N Bark targets)**: Automatically identifies whether an incoming SMS arrived on SIM 1 or SIM 2 (with carrier & phone number detection or custom label), and forwards each SIM independently to **one or multiple Bark endpoints** (one per line). Leave a SIM blank to ignore it.
+- **Dual-SIM Independent Routing (SIM 1 & SIM 2 → N Bark devices)**: Automatically identifies whether an incoming SMS arrived on SIM 1 or SIM 2 (with dual-layer SIM state fallback + carrier/number detection or custom label), and lets you add/manage **multiple named Bark devices** per SIM with individual test & delete controls. Leave a SIM empty to ignore it.
 - **Smart OTP Detection**: Defaults to forwarding **verification codes only** (Chinese & English OTP keywords supported), with a one-tap toggle to forward all SMS.
 - **iPhone-First Experience**:
-  - Automatically extracts the verification code, sender brand, and SIM tag, showing e.g. `验证码 849201 · GitHub [卡1 · 13800138000]` directly in the iPhone notification title.
+  - Automatically extracts the verification code, sender brand, SIM tag, and **SMS sender phone number** — showing both receiving SIM (`接收卡`) and sender number (`发件号码`) clearly in your iPhone notification.
   - Sends Bark `copy` & `autoCopy=1` fields for effortless one-tap copy, plus `level=timeSensitive` so codes break through Focus modes.
+- **Dedicated History Page**: Clean standalone Forwarding Logs screen with All / SIM 1 / SIM 2 filters, keeping the home screen focused and clutter-free.
 - **In-App Auto Update**: Automatically checks GitHub Releases for new versions and supports one-tap in-app APK download & install.
 - **Forgiving Bark URL Parser**: Paste whatever Bark gives you — the full example URL (`https://api.day.app/YOUR_KEY/Example text`), a standard URL, a self-hosted Bark server URL, or just your raw Device Key. It cleans and validates every line automatically.
 - **Reliable Background Delivery**: Automatically concatenates multi-part long SMS, retries up to 3 times on transient network failures, runs a silent foreground keep-alive notification, and resumes after reboot.
