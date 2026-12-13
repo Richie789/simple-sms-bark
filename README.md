@@ -79,6 +79,25 @@ Android vendors aggressively kill background apps when the screen is locked. To 
 
 ---
 
+## iPhone → Bark (iOS Shortcuts Solution)
+
+> Because Apple's iOS sandbox does not allow any third-party App Store app to read or intercept incoming SMS messages, iOS forwarding is powered by Apple's built-in **Shortcuts Automation** (fully automatic on iOS 17+).
+
+To save you from configuring JSON/POST actions manually, we provide an **Apple-signed, one-tap installable Shortcut**:
+
+### Step 1: One-Tap Import the Shortcut
+1. On your sender iPhone, open Safari and download **[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)**.
+2. Tap the downloaded file — iOS Shortcuts will open automatically and prompt you to paste your receiver's **Bark URL(s)** (supports multiple Bark URLs, one per line).
+3. Tap **Add Shortcut**.
+
+### Step 2: Connect the SMS Automation Trigger (20 Seconds)
+1. Open the iOS **Shortcuts** app → **Automation** tab → tap **`+`** → choose **Message**.
+2. Set **Message Contains** to `code` (or `验证码` for Chinese OTPs), and select **Run Immediately** (so it runs silently in the background without asking).
+3. Tap **Next** → **New Blank Automation** → add **one action**: **Run Shortcut** → select **`SimpleSmsToBark`**, and pass **Shortcut Input** as its input.
+4. Tap **Done**!
+
+---
+
 ## FAQ
 
 **Q: Why didn't a normal promotional SMS get forwarded?**  

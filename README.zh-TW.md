@@ -71,6 +71,16 @@
 
 ---
 
+## iPhone → Bark 簡訊轉發（iOS 捷徑一鍵匯入）
+
+> 由於 iOS 系統限制第三方 App 讀取簡訊，我們提供已由蘋果官方簽署的捷徑檔，匯入時會自動彈窗引導填寫 Bark 位址（支援多行填多個）：
+
+1. 使用 iPhone Safari 下載並開啟 👉 **[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)**，貼上接收端 Bark 網址並點「加入捷徑」。
+2. 開啟「捷徑」App →「自動化」→「+」→「訊息」，設定「訊息包含」為 `驗證碼`（或 `验证码` / `code`），勾選 **「立即執行」**。
+3. 新增單一動作 **「執行捷徑」** 選擇 `SimpleSmsToBark`，輸入設為「捷徑輸入」，點「完成」即可。
+
+---
+
 ## 從原始碼編譯
 
 環境需求：**JDK 17** 與 **Android SDK（API 34）**。
