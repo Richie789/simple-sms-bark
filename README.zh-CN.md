@@ -89,9 +89,9 @@
 为了让不会手动写 POST / JSON 的朋友也能轻松上手，我们提供了**已通过苹果官方签名的快捷指令文件**，导入时会自动弹窗让你填 Bark 地址（支持填多个）：
 
 ### 第 1 步：一键导入快捷指令
-1. 用**发件 iPhone 的 Safari 浏览器**打开下载链接：👉 **[点击下载 SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)**
-2. 点 Safari 右下角/地址栏的下载图标，点击刚下载的 `SimpleSmsToBark.shortcut`，系统会自动唤起「快捷指令」App。
-3. 在弹出的设置引导框里，粘贴接收端 iPhone 的 **Bark 推送地址**（支持推送给多台 iPhone，每行粘贴一个地址），点击 **「添加快捷指令」** 即可。
+1. 在**发件 iPhone** 上直接点开 iCloud 链接：👉 **[一键添加「简转短信」快捷指令](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)** *（备用离线文件：[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)）*。
+2. 点击 **「设置快捷指令」**，在弹出的引导框里粘贴接收端 iPhone 的 **Bark 推送地址**（支持推送给多台 iPhone，每行粘贴一个地址）。
+3. 点击 **「添加快捷指令」** 即可自动写入手机。
 
 ### 第 2 步：绑定「收到短信」自动化触发器（20 秒）
 1. 打开 iPhone 自带的 **「快捷指令」** → 点击底部 **「自动化」** → 右上角 **`+`** → 选择 **「信息」**。

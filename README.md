@@ -86,8 +86,8 @@ Android vendors aggressively kill background apps when the screen is locked. To 
 To save you from configuring JSON/POST actions manually, we provide an **Apple-signed, one-tap installable Shortcut**:
 
 ### Step 1: One-Tap Import the Shortcut
-1. On your sender iPhone, open Safari and download **[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)**.
-2. Tap the downloaded file — iOS Shortcuts will open automatically and prompt you to paste your receiver's **Bark URL(s)** (supports multiple Bark URLs, one per line).
+1. On your sender iPhone, open this iCloud link: 👉 **[Add SimpleSmsToBark Shortcut (iCloud)](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)** *(offline backup: [SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut))*.
+2. Tap **Set Up Shortcut** — iOS will prompt you to paste your receiver's **Bark URL(s)** (supports multiple Bark URLs, one per line).
 3. Tap **Add Shortcut**.
 
 ### Step 2: Connect the SMS Automation Trigger (20 Seconds)

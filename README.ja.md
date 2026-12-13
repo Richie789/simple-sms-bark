@@ -74,7 +74,7 @@
 
 > iOS ではサードパーティ製アプリが SMS を読み取れないため、Apple 公式の「ショートカット（オートメーション）」と併用します。署名済みのショートカットファイルを用意しました：
 
-1. iPhone の Safari で 👉 **[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)** をダウンロードして開きます。表示される案内画面に受信先の Bark URL（複数行対応）を貼り付けて追加します。
+1. iPhone で iCloud リンクを開く 👉 **[SimpleSmsToBark ショートカットを追加](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)** *（バックアップ：[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)）*。案内画面に受信先の Bark URL（複数行対応）を貼り付けて追加します。
 2. 「ショートカット」アプリ →「オートメーション」→「+」→「メッセージ」を選択し、「メッセージの内容」に `認証コード` や `code` などを入力して **「すぐに実行」** を選択します。
 3. アクションに **「ショートカットを実行」** を 1 つ追加して `SimpleSmsToBark` を選び、入力に「ショートカットの入力」を渡して完了です。
 
