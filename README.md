@@ -1,0 +1,112 @@
+<div align="center">
+
+# SimpleSmsBark (简转短信)
+
+**An ultra-minimal Android SMS forwarder built for one job: instantly forwarding OTP / verification codes from your Android phone to your iPhone via [Bark](https://github.com/Finb/Bark).**
+
+English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com/)
+[![Release](https://img.shields.io/github/v/release/Richie789/simple-sms-bark)](https://github.com/Richie789/simple-sms-bark/releases)
+
+</div>
+
+---
+
+## Why SimpleSmsBark?
+
+Many existing SMS forwarders are feature-packed Swiss Army knives with 20+ channels, regex rule engines, remote commands, and multi-level menus. If you carry a secondary Android phone (for a local SIM card) and simply want **verification codes to pop up on your iPhone**, setting them up feels unnecessarily complex.
+
+**SimpleSmsBark** strips away everything you don't need:
+- **Single-Screen UI**: No hidden menus, no channels vs. rules confusion. Configure everything on one clean screen in 30 seconds.
+- **Smart OTP Detection**: Defaults to forwarding **verification codes only** (Chinese & English OTP keywords supported), with a one-tap toggle to forward all SMS.
+- **iPhone-First Experience**:
+  - Automatically extracts the verification code and sender brand, showing e.g. `验证码 849201 · GitHub` directly in the iPhone notification title.
+  - Sends Bark `copy` & `autoCopy=1` fields for effortless one-tap copy, plus `level=timeSensitive` so codes break through Focus modes.
+- **Forgiving Bark URL Parser**: Paste whatever Bark gives you — the full example URL (`https://api.day.app/YOUR_KEY/Example text`), a standard URL, a self-hosted Bark server URL, or just your raw Device Key. It cleans and validates it automatically.
+- **Reliable Background Delivery**: Automatically concatenates multi-part long SMS, retries up to 3 times on transient network failures, runs a silent foreground keep-alive notification, and resumes after reboot.
+- **Privacy & Zero Bloat**: Pure Kotlin, zero third-party networking/analytics SDKs, ~4.4 MB APK. SMS content is sent directly from your Android phone to your Bark endpoint — nothing passes through any third-party server controlled by us.
+
+---
+
+## Quick Start (3 Steps)
+
+### Step 1: Set up Bark on your iPhone
+1. Install **[Bark](https://apps.apple.com/app/bark-customed-notifications/id1403753865)** (free & open-source) from the iOS App Store.
+2. Open Bark and **Allow Notifications**.
+3. Tap the copy button on the Bark home screen to copy your push URL (e.g., `https://api.day.app/AbCdEf123456/`).
+
+### Step 2: Install SimpleSmsBark on your Android phone
+1. Download the latest `SimpleSmsBark-v*.apk` from the [Releases](https://github.com/Richie789/simple-sms-bark/releases) page.
+2. Transfer it to your Android phone and install it (allow "Install unknown apps" if prompted).
+
+### Step 3: Configure & Test (30 Seconds)
+1. Open **简转短信 (SimpleSmsBark)** on your Android phone.
+2. Paste your iPhone's Bark URL into Step 1 and tap **Save & Send Test Code** (`保存并发送测试验证码到 iPhone`).
+   - Your iPhone should receive a test push notification within 1–2 seconds.
+3. Grant the required **SMS permission**, **Notification permission**, and tap **Ignore Battery Optimization** (`忽略电池优化`).
+4. Toggle **Auto-Forward Master Switch** (`自动转发总开关`) **ON**. You're all set!
+
+---
+
+## Supported Bark URL Formats
+
+You don't need to worry about exact URL syntax. All of the following work out of the box:
+
+| Format | Example | Parsed Target |
+| :--- | :--- | :--- |
+| Bark default copied example | `https://api.day.app/MyKey123/这里改成你自己的推送内容` | `https://api.day.app/MyKey123` |
+| Standard Bark URL | `https://api.day.app/MyKey123/` | `https://api.day.app/MyKey123` |
+| Self-hosted Bark server | `https://bark.example.com:8080/MyKey123/test` | `https://bark.example.com:8080/MyKey123` |
+| Bare Device Key | `MyKey123` | `https://api.day.app/MyKey123` |
+
+---
+
+## Keeping It Alive on Android (OEM Tips)
+
+Android vendors aggressively kill background apps when the screen is locked. To ensure you never miss a verification code:
+
+1. **In-app**: Tap **Ignore Battery Optimization** (`忽略电池优化`) inside SimpleSmsBark.
+2. **Xiaomi / HyperOS / MIUI**: `Settings → Apps → SimpleSmsBark → Battery saver → No restrictions`, and enable **Autostart**.
+3. **Huawei / Honor (HarmonyOS / MagicOS)**: `Settings → Apps → App launch → SimpleSmsBark → Manage manually` (enable Auto-launch, Secondary launch, and Run in background).
+4. **OPPO / OnePlus / Realme (ColorOS)**: `App info → Battery usage → Allow background activity` + `Allow auto-launch`.
+5. **vivo / iQOO (OriginOS)**: `App info → Battery → High background power consumption` + `Autostart`.
+6. **Lock in Recents**: Optionally lock SimpleSmsBark in the Android recent apps switcher.
+
+---
+
+## FAQ
+
+**Q: Why didn't a normal promotional SMS get forwarded?**  
+A: By default, **Only forward verification codes** (`仅转发验证码短信`) is enabled to keep your iPhone quiet. Turn that switch off if you want every SMS forwarded.
+
+**Q: Does this work with a self-hosted Bark server?**  
+A: Yes! Both `https://` and `http://` (with custom ports) are supported.
+
+**Q: Is my SMS data safe?**  
+A: All code is open-source and auditable. The app contains no telemetry, ads, or intermediate servers. For maximum privacy, you can self-host [bark-server](https://github.com/Finb/bark-server) and point SimpleSmsBark directly to your own server.
+
+---
+
+## Build from Source
+
+Requirements: **JDK 17** and **Android SDK (API 34)**.
+
+```bash
+git clone https://github.com/Richie789/simple-sms-bark.git
+cd simple-sms-bark
+
+# Run unit tests
+./gradlew testDebugUnitTest
+
+# Build Release APK
+./gradlew assembleRelease
+# Output: app/build/outputs/apk/release/app-release.apk
+```
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).

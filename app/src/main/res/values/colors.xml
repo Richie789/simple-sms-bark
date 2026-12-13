@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_page">#F4F6FA</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="stroke_card">#E5E9F0</color>
+    <color name="primary">#2563EB</color>
+    <color name="primary_soft">#EFF6FF</color>
+    <color name="text_primary">#111827</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="status_ok">#16A34A</color>
+    <color name="status_ok_bg">#ECFDF5</color>
+    <color name="status_warn">#D97706</color>
+    <color name="status_warn_bg">#FFFBEB</color>
+    <color name="status_error">#DC2626</color>
+    <color name="status_error_bg">#FEF2F2</color>
+</resources>

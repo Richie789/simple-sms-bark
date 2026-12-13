@@ -1,0 +1,113 @@
+<div align="center">
+
+# 简转短信 (SimpleSmsBark)
+
+**专为「安卓机收验证码 → iPhone 实时弹窗查看」打造的极简原生 Android 短信转发工具，基于 [Bark](https://github.com/Finb/Bark) 推送。**
+
+[English](README.md) | 简体中文 | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com/)
+[![Release](https://img.shields.io/github/v/release/Richie789/simple-sms-bark)](https://github.com/Richie789/simple-sms-bark/releases)
+
+</div>
+
+---
+
+## 为什么做这个工具？
+
+如果你平时用 iPhone 作为主力机，另外有一台安卓备用机插着国内/副卡，只希望**安卓机收到验证码时能在 iPhone 上第一时间弹窗看到**，市面上现有的全能转发工具往往功能过于庞杂（几十种通道、复杂正则规则、远程指令、层层嵌套的菜单），配起来非常劝退。
+
+**简转短信**把所有用不到的功能全部砍掉，只把这一件事做到极致简单、稳定：
+- **单页极简界面**：打开 App 只有一个页面，没有二级菜单迷宫，30 秒完成配置。
+- **智能验证码识别**：默认**仅转发验证码短信**（支持中英文常见验证码关键词，过滤垃圾推广短信），也可一键关闭过滤改为「转发全部短信」。
+- **iPhone 专属体验优化**：
+  - 自动提取验证码和发送方品牌，iPhone 锁屏通知标题直接显示 **`验证码 849201 · 微信`**，不用点开就能一眼看清；
+  - 自动携带 Bark `copy` / `autoCopy=1` 字段，支持一键复制验证码；
+  - 自动设置 `level=timeSensitive`（时效性通知），开启专注模式也能及时弹出。
+- **Bark 链接强容错解析**：不管你从 Bark App 里复制了什么格式（带示例文字的整段链接、标准链接、自建服务器地址、甚至纯 Device Key），粘贴进去都能自动清洗识别。
+- **稳定防漏发**：支持多段长短信自动合并、网络抖动自动重试（最多 3 次）、轻量静默前台通知保活、开机自启，以及最近 20 条转发记录可查。
+- **极致轻量与隐私安全**：纯 Kotlin 编写，零多余第三方网络/统计 SDK，安装包仅约 4.4 MB。短信内容仅从你的安卓机直连你的 Bark 推送地址，不经过任何第三方中转服务器。
+
+---
+
+## 3 步快速上手
+
+### 第 1 步：在 iPhone 上准备 Bark
+1. 在 iPhone 的 App Store 搜索并免费安装 **[Bark](https://apps.apple.com/app/bark-customed-notifications/id1403753865)**（开源免费推送工具）。
+2. 打开 Bark，点击**允许通知**。
+3. 在 Bark 首页点击**复制地址**按钮，获得类似 `https://api.day.app/你的Key/` 的推送链接。
+
+### 第 2 步：在安卓手机上安装 APK
+1. 前往本仓库的 [Releases 页面](https://github.com/Richie789/simple-sms-bark/releases) 下载最新的 `SimpleSmsBark-v*.apk`。
+2. 传输到安卓手机上点击安装（若系统提示「未知来源应用」，允许安装即可）。
+
+### 第 3 步：30 秒完成配置并测试
+1. 打开安卓手机上的 **简转短信**。
+2. 在「1. 填写 iPhone 的 Bark 推送地址」输入框中粘贴刚才复制的链接，点击 **「保存并发送测试验证码到 iPhone」**。
+   - 正常情况下，1～2 秒内你的 iPhone 就会收到一条测试验证码弹窗。
+3. 在「2. 过滤与权限检查」中，依次点击授予 **短信权限**、**通知权限**，并点击 **忽略电池优化**。
+4. 打开顶部的 **自动转发总开关**，看到状态变为绿色「运行中」即可大功告成！
+
+---
+
+## 支持粘贴的 Bark 地址格式
+
+无需手动删改链接，以下任意格式直接粘贴均可用：
+
+| 常见复制形式 | 示例输入 | 自动识别结果 |
+| :--- | :--- | :--- |
+| Bark 首页默认示例链接 | `https://api.day.app/MyKey123/这里改成你自己的推送内容` | `https://api.day.app/MyKey123` |
+| 标准带斜杠链接 | `https://api.day.app/MyKey123/` | `https://api.day.app/MyKey123` |
+| 自建 Bark 服务器（支持端口） | `https://bark.example.com:8080/MyKey123/测试` | `https://bark.example.com:8080/MyKey123` |
+| 仅粘贴 Device Key | `MyKey123` | `https://api.day.app/MyKey123` |
+
+---
+
+## 国产安卓机型后台保活建议
+
+为了防止安卓手机长时间锁屏后把转发服务清理掉，建议按机型完成以下一步设置：
+
+1. **应用内设置**：先点击 App 内的 **「忽略电池优化 → 去设置」**，选择允许。
+2. **小米 / 红米（HyperOS / MIUI）**：`设置 → 应用设置 → 应用管理 → 简转短信 → 省电策略 → 无限制`，并开启 **自启动**。
+3. **华为 / 荣耀（HarmonyOS / MagicOS）**：`设置 → 应用和服务 → 应用启动管理 → 简转短信 → 关闭自动管理`，手动勾选 **允许自启动、允许关联启动、允许后台活动**。
+4. **OPPO / 一加 / 真我（ColorOS）**：`应用详情 → 耗电管理 → 允许完全后台行为` + 开启 **允许自启动**。
+5. **vivo / iQOO（OriginOS）**：`应用信息 → 电池 → 允许后台高耗电` + 开启 **自启动**。
+6. **后台加锁**：在多任务（最近任务）界面下拉或长按本应用卡片，点击「锁定」。
+
+---
+
+## 常见问题（FAQ）
+
+**Q：为什么普通快递或营销短信没有转发？**  
+A：默认开启了「**仅转发验证码短信**」开关，减少垃圾短信打扰。如果你希望所有短信都转发到 iPhone，把该开关关闭即可。
+
+**Q：支持自建 Bark 服务器吗？**  
+A：完全支持，兼容 `https://` 与 `http://` 以及自定义端口。
+
+**Q：短信内容安全吗？会不会泄露？**  
+A：本项目全部源码开源，无任何广告、统计或中转服务器，短信仅从你的安卓手机直接发往你的 Bark 地址。如果你对隐私有更高要求，可以自行部署开源的 [bark-server](https://github.com/Finb/bark-server) 并将地址填入本应用。
+
+---
+
+## 本地自行编译
+
+环境要求：**JDK 17** 与 **Android SDK（API 34）**。
+
+```bash
+git clone https://github.com/Richie789/simple-sms-bark.git
+cd simple-sms-bark
+
+# 运行单元测试
+./gradlew testDebugUnitTest
+
+# 编译 Release APK
+./gradlew assembleRelease
+# 生成路径：app/build/outputs/apk/release/app-release.apk
+```
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](LICENSE) 开源。

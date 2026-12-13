@@ -1,0 +1,87 @@
+<div align="center">
+
+# 簡轉簡訊 (SimpleSmsBark)
+
+**專為「Android 手機收驗證碼 → iPhone 即時彈窗查看」打造的極簡原生 Android 簡訊轉發工具，基於 [Bark](https://github.com/Finb/Bark) 推播。**
+
+[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com/)
+[![Release](https://img.shields.io/github/v/release/Richie789/simple-sms-bark)](https://github.com/Richie789/simple-sms-bark/releases)
+
+</div>
+
+---
+
+## 為什麼需要這個工具？
+
+如果你平時使用 iPhone 作為主力機，另外還有一台 Android 備用機插著副卡，只希望**Android 收到驗證碼時能在 iPhone 上第一時間彈出通知**，市面上許多全能轉發工具往往設定過於繁瑣（數十種通道、正規表示式規則、多層選單）。
+
+**簡轉簡訊**只保留你真正需要的功能，把這件事做到最簡單、最穩定：
+- **單頁極簡介面**：開啟 App 只有一個畫面，沒有多層選單，30 秒完成設定。
+- **智慧驗證碼辨識**：預設**僅轉發驗證碼簡訊**（支援中英文常見驗證碼關鍵字），也可一鍵切換為「轉發全部簡訊」。
+- **iPhone 專屬體驗最佳化**：
+  - 自動擷取驗證碼與發送方名稱，iPhone 鎖定畫面通知標題直接顯示 **`验证码 849201 · 微信`**，無需解鎖點開就能看清；
+  - 自動帶入 Bark `copy` / `autoCopy=1` 欄位，支援一鍵複製驗證碼；
+  - 自動設為 `level=timeSensitive`（時效性通知），開啟專注模式也能即時提醒。
+- **Bark 連結自動容錯**：無論你從 Bark 複製了整段範例網址、標準網址、自架伺服器網址或純 Device Key，貼上後都會自動整理辨識。
+- **穩定防漏傳**：支援長簡訊自動合併、網路波動自動重試（最多 3 次）、輕量靜默前景通知保活、開機自動啟動與最近 20 筆轉發紀錄。
+- **輕量與隱私**：純 Kotlin 開發，無任何多餘第三方統計/廣告 SDK，安裝包僅約 4.4 MB，簡訊內容直連你的 Bark 位址，不經第三方中繼。
+
+---
+
+## 3 步驟快速上手
+
+### 步驟 1：在 iPhone 上安裝 Bark
+1. 於 App Store 免費下載 **[Bark](https://apps.apple.com/app/bark-customed-notifications/id1403753865)**。
+2. 開啟 Bark 並**允許通知**。
+3. 點擊首頁的複製按鈕，取得你的推播網址（例如 `https://api.day.app/你的Key/`）。
+
+### 步驟 2：在 Android 手機安裝 APK
+1. 前往 [Releases 頁面](https://github.com/Richie789/simple-sms-bark/releases) 下載最新版本的 `SimpleSmsBark-v*.apk`。
+2. 傳到 Android 手機上安裝（若提示未知來源，允許即可）。
+
+### 步驟 3：30 秒完成設定並測試
+1. 開啟 **簡轉簡訊**。
+2. 貼上 iPhone 的 Bark 推播網址，點擊 **「保存并发送测试验证码到 iPhone」** 確認 iPhone 能收到測試通知。
+3. 依序授予 **簡訊權限**、**通知權限**，並點擊 **忽略電池最佳化**。
+4. 開啟頂部的 **自動轉發總開關**，狀態變為綠色「運行中」即完成！
+
+---
+
+## 支援貼上的 Bark 網址格式
+
+| 複製形式 | 範例輸入 | 自動辨識結果 |
+| :--- | :--- | :--- |
+| Bark 首頁預設範例連結 | `https://api.day.app/MyKey123/这里改成你自己的推送内容` | `https://api.day.app/MyKey123` |
+| 標準連結 | `https://api.day.app/MyKey123/` | `https://api.day.app/MyKey123` |
+| 自架 Bark 伺服器 | `https://bark.example.com:8080/MyKey123/test` | `https://bark.example.com:8080/MyKey123` |
+| 僅貼上 Device Key | `MyKey123` | `https://api.day.app/MyKey123` |
+
+---
+
+## Android 背景保活建議
+
+為了避免手機長時間鎖屏後被系統中止背景服務：
+1. 在 App 內點擊 **忽略電池最佳化** 並允許。
+2. **小米 / 華為 / OPPO / vivo** 等機型，建議在系統「應用程式管理 → 電池/啟動管理」中設為「無限制」並開啟「允許背景自啟動」。
+
+---
+
+## 從原始碼編譯
+
+環境需求：**JDK 17** 與 **Android SDK（API 34）**。
+
+```bash
+git clone https://github.com/Richie789/simple-sms-bark.git
+cd simple-sms-bark
+./gradlew testDebugUnitTest
+./gradlew assembleRelease
+```
+
+---
+
+## 授權條款
+
+採用 [MIT License](LICENSE) 授權。
