@@ -1,10 +1,10 @@
 <div align="center">
 
-# SimpleSmsBark (简转短信)
+# 简转短信 (SimpleSmsBark)
 
-**An ultra-minimal Android SMS forwarder built for one job: instantly forwarding OTP / verification codes from your Android phone to your iPhone via [Bark](https://github.com/Finb/Bark).**
+**专为「安卓机收验证码 → iPhone 实时弹窗查看」打造的极简原生 Android 短信转发工具，基于 [Bark](https://github.com/Finb/Bark) 推送。**
 
-English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
+简体中文 | [English](README.en.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com/)
@@ -14,139 +14,142 @@ English | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [�
 
 ---
 
-## Why SimpleSmsBark?
+## 为什么做这个工具？
 
-Many existing SMS forwarders are feature-packed Swiss Army knives with 20+ channels, regex rule engines, remote commands, and multi-level menus. If you carry a secondary Android phone (for a local SIM card) and simply want **verification codes to pop up on your iPhone**, setting them up feels unnecessarily complex.
+如果你平时用 iPhone 作为主力机，另外有一台安卓备用机插着国内/副卡，只希望**安卓机收到验证码时能在 iPhone 上第一时间弹窗看到**，市面上现有的全能转发工具往往功能过于庞杂（几十种通道、复杂正则规则、远程指令、层层嵌套的菜单），配起来非常劝退。
 
-**SimpleSmsBark** strips away everything you don't need:
-- **Single-Screen Polished UI**: Dynamic hero status card, segmented SIM 1 / SIM 2 switcher, clean icon-based permission checklist — configure everything in 30 seconds.
-- **Dual-SIM Independent Routing (SIM 1 & SIM 2 → N Bark devices)**: Automatically identifies whether an incoming SMS arrived on SIM 1 or SIM 2 (with dual-layer SIM state fallback + carrier/number detection or custom label), and lets you add/manage **multiple named Bark devices** per SIM with individual test & delete controls. Leave a SIM empty to ignore it.
-- **Smart OTP Detection**: Defaults to forwarding **verification codes only** (Chinese & English OTP keywords supported), with a one-tap toggle to forward all SMS.
-- **iPhone-First Experience**:
-  - Automatically extracts the verification code, sender brand, SIM tag, and **SMS sender phone number** — showing both receiving SIM (`接收卡`) and sender number (`发件号码`) clearly in your iPhone notification.
-  - Sends Bark `copy` & `autoCopy=1` fields for effortless one-tap copy, plus `level=timeSensitive` so codes break through Focus modes.
-- **Dedicated History Page**: Clean standalone Forwarding Logs screen with All / SIM 1 / SIM 2 filters, keeping the home screen focused and clutter-free.
-- **In-App Auto Update**: Automatically checks GitHub Releases for new versions and supports one-tap in-app APK download & install.
-- **Forgiving Bark URL Parser**: Paste whatever Bark gives you — the full example URL (`https://api.day.app/YOUR_KEY/Example text`), a standard URL, a self-hosted Bark server URL, or just your raw Device Key. It cleans and validates every line automatically.
-- **Reliable Background Delivery**: Automatically concatenates multi-part long SMS, retries up to 3 times on transient network failures, runs a silent foreground keep-alive notification, and resumes after reboot.
-- **Privacy & Zero Bloat**: Pure Kotlin, zero third-party networking/analytics SDKs, ~4.4 MB APK. SMS content is sent directly from your Android phone to your Bark endpoints — nothing passes through any third-party server controlled by us.
-
----
-
-## Quick Start (3 Steps)
-
-### Step 1: Set up Bark on your iPhone
-1. Install **[Bark](https://apps.apple.com/app/bark-customed-notifications/id1403753865)** (free & open-source) from the iOS App Store.
-2. Open Bark and **Allow Notifications**.
-3. Tap the copy button on the Bark home screen to copy your push URL (e.g., `https://api.day.app/AbCdEf123456/`).
-
-### Step 2: Install SimpleSmsBark on your Android phone
-1. Download the latest `SimpleSmsBark-v*.apk` from the [Releases](https://github.com/Richie789/simple-sms-bark/releases) page.
-2. Transfer it to your Android phone and install it (allow "Install unknown apps" if prompted).
-
-### Step 3: Configure & Test (30 Seconds)
-1. Open **简转短信 (SimpleSmsBark)** on your Android phone.
-2. Paste your iPhone's Bark URL into Step 1 and tap **Save & Send Test Code** (`保存并发送测试验证码到 iPhone`).
-   - Your iPhone should receive a test push notification within 1–2 seconds.
-3. Grant the required **SMS permission**, **Notification permission**, and tap **Ignore Battery Optimization** (`忽略电池优化`).
-4. Toggle **Auto-Forward Master Switch** (`自动转发总开关`) **ON**. You're all set!
+**简转短信**把所有用不到的功能全部砍掉，只把这一件事做到极致简单、稳定、好看：
+- **单页高质感极简界面**：动态渐变 Hero 状态卡、iOS 风格卡 1 / 卡 2 分段切换器、清爽图标权限清单，30 秒完成配置。
+- **双卡精准识别 + 卡 1 / 卡 2 各自管理 N 台 Bark 设备**：
+  - 双层兜底自动识别卡 1 / 卡 2 插卡状态、运营商与本机号码（同时支持自定义备注）；
+  - 每张卡下采用**独立设备列表**管理多个 Bark（支持自定义设备名、单条测试、群发测试与一键删除），未添加设备的卡不会转发。
+- **智能验证码识别**：默认**仅转发验证码短信**（支持中英文常见验证码关键词，过滤垃圾推广短信），也可一键关闭过滤改为「转发全部短信」。
+- **iPhone 专属体验优化**：
+  - 锁屏标题直接显示 **`验证码 849201 · 微信 [卡1 · 13800138000]`**，正文顶部同时展示 **接收卡** 与 **短信发件号码**（如 `1069xxxx`），来源一目了然；
+  - 自动携带 Bark `copy` / `autoCopy=1` 字段，支持一键复制验证码；
+  - 自动设置 `level=timeSensitive`（时效性通知），开启专注模式也能及时弹出。
+- **独立转发记录页**：转发记录独立成页，支持按「全部 / 卡 1 / 卡 2」筛选，主页更纯粹清爽。
+- **应用内检查更新**：启动时静默检测 GitHub Releases 新版本，点击右上角版本胶囊可随时检查并一键下载安装新版 APK。
+- **Bark 链接强容错解析**：不管你从 Bark App 里复制了什么格式（带示例文字的整段链接、标准链接、自建服务器地址、甚至纯 Device Key），逐行粘贴进去都能自动清洗识别与去重。
+- **稳定防漏发**：支持多段长短信自动合并、网络抖动自动重试（最多 3 次）、轻量静默前台通知保活、开机自启，以及带卡槽色标的最近 20 条转发记录。
+- **极致轻量与隐私安全**：纯 Kotlin 编写，零多余第三方网络/统计 SDK，安装包仅约 4.4 MB。短信内容仅从你的安卓机直连你的 Bark 推送地址，不经过任何第三方中转服务器。
 
 ---
 
-## Supported Bark URL Formats
+## 3 步快速上手
 
-You don't need to worry about exact URL syntax. All of the following work out of the box:
+### 第 1 步：在 iPhone 上准备 Bark
+1. 在 iPhone 的 App Store 搜索并免费安装 **[Bark](https://apps.apple.com/app/bark-customed-notifications/id1403753865)**（开源免费推送工具）。
+2. 打开 Bark，点击**允许通知**。
+3. 在 Bark 首页点击**复制地址**按钮，获得类似 `https://api.day.app/你的Key/` 的推送链接。
 
-| Format | Example | Parsed Target |
+### 第 2 步：在安卓手机上安装 APK
+1. 前往本仓库的 [Releases 页面](https://github.com/Richie789/simple-sms-bark/releases) 下载最新的 `SimpleSmsBark-v*.apk`。
+2. 传输到安卓手机上点击安装（若系统提示「未知来源应用」，允许安装即可）。
+
+### 第 3 步：30 秒完成配置并测试
+1. 打开安卓手机上的 **简转短信**。
+2. 在「1. 填写 iPhone 的 Bark 推送地址」输入框中粘贴刚才复制的链接，点击 **「保存并发送测试验证码到 iPhone」**。
+   - 正常情况下，1～2 秒内你的 iPhone 就会收到一条测试验证码弹窗。
+3. 在「2. 过滤与权限检查」中，依次点击授予 **短信权限**、**通知权限**，并点击 **忽略电池优化**。
+4. 打开顶部的 **自动转发总开关**，看到状态变为绿色「运行中」即可大功告成！
+
+---
+
+## 支持粘贴的 Bark 地址格式
+
+无需手动删改链接，以下任意格式直接粘贴均可用：
+
+| 常见复制形式 | 示例输入 | 自动识别结果 |
 | :--- | :--- | :--- |
-| Bark default copied example | `https://api.day.app/MyKey123/这里改成你自己的推送内容` | `https://api.day.app/MyKey123` |
-| Standard Bark URL | `https://api.day.app/MyKey123/` | `https://api.day.app/MyKey123` |
-| Self-hosted Bark server | `https://bark.example.com:8080/MyKey123/test` | `https://bark.example.com:8080/MyKey123` |
-| Bare Device Key | `MyKey123` | `https://api.day.app/MyKey123` |
+| Bark 首页默认示例链接 | `https://api.day.app/MyKey123/这里改成你自己的推送内容` | `https://api.day.app/MyKey123` |
+| 标准带斜杠链接 | `https://api.day.app/MyKey123/` | `https://api.day.app/MyKey123` |
+| 自建 Bark 服务器（支持端口） | `https://bark.example.com:8080/MyKey123/测试` | `https://bark.example.com:8080/MyKey123` |
+| 仅粘贴 Device Key | `MyKey123` | `https://api.day.app/MyKey123` |
 
 ---
 
-## Keeping It Alive on Android (OEM Tips)
+## 国产安卓机型后台保活建议
 
-Android vendors aggressively kill background apps when the screen is locked. To ensure you never miss a verification code:
+为了防止安卓手机长时间锁屏后把转发服务清理掉，建议按机型完成以下一步设置：
 
-1. **In-app**: Tap **Ignore Battery Optimization** (`忽略电池优化`) inside SimpleSmsBark.
-2. **Xiaomi / HyperOS / MIUI**: `Settings → Apps → SimpleSmsBark → Battery saver → No restrictions`, and enable **Autostart**.
-3. **Huawei / Honor (HarmonyOS / MagicOS)**: `Settings → Apps → App launch → SimpleSmsBark → Manage manually` (enable Auto-launch, Secondary launch, and Run in background).
-4. **OPPO / OnePlus / Realme (ColorOS)**: `App info → Battery usage → Allow background activity` + `Allow auto-launch`.
-5. **vivo / iQOO (OriginOS)**: `App info → Battery → High background power consumption` + `Autostart`.
-6. **Lock in Recents**: Optionally lock SimpleSmsBark in the Android recent apps switcher.
-
----
-
-## iPhone → Bark (iOS Shortcuts Guide)
-
-> Because Apple's iOS sandbox does not allow any third-party app to read incoming SMS in the background, iOS forwarding uses Apple's built-in **Shortcuts Automation**.  
-> **Requirement**: **iOS 17 or later** is recommended for fully silent background execution (**Run Immediately**). On iOS 16 and earlier, iOS will ask for confirmation before running.
-
-To save you from building POST/JSON requests by hand, we provide an **Apple-signed, one-tap Shortcut** that prompts for your Bark URL(s) on import:
-
-### Step 1: One-Tap Import & Enter Bark URL(s)
-1. On your **sender iPhone**, open the official iCloud link:  
-   👉 **[Add `SimpleSmsToBark` Shortcut (iCloud)](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)**  
-   *(Offline backup: [SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut))*
-2. Tap **Set Up Shortcut**.
-3. Paste the receiver iPhone's **Bark URL** (e.g., `https://api.day.app/YOUR_KEY`).
-   - To forward to **multiple iPhones**, paste multiple Bark URLs **one per line**.
-   - Make sure to remove any trailing example text like `/Example content` so only `https://api.day.app/YOUR_KEY` remains.
-4. Tap **Add Shortcut**.
-
-### Step 2: Create the "When I Get a Message" Automation (30 Seconds)
-1. Open Apple's **Shortcuts** app → tap the **Automation** tab at the bottom → tap **`+`** in the top-right corner → choose **Message**.
-2. Configure the trigger:
-   - **Sender**: Leave blank (so OTPs from any number will match).
-   - **Message Contains**: Enter `code` (or `验证码` for Chinese OTPs).
-   - Select **Run Immediately** (and optionally turn off *Notify When Run* for silent delivery).
-3. Tap **Next** → **New Blank Automation**.
-4. Tap **Add Action**, search for **Run Shortcut**, and select it:
-   - Tap the light-blue **Shortcut** placeholder and choose **`SimpleSmsToBark`**.
-   - Tap the `>` disclosure arrow on the action and verify **Input** is set to **Shortcut Input**.
-5. Tap **Done** in the top-right corner.
-
-> **Tip (Multiple Keywords)**: Want to match both English (`code`) and Chinese (`验证码`) OTPs? Simply repeat Step 2 to create a second automation with the other keyword, pointing to the exact same `SimpleSmsToBark` shortcut.
-
-### Step 3: First-Run Permission & Managing Bark URLs Later
-- **First-run prompt**: The very first time it runs, iOS may ask *"Allow SimpleSmsToBark to send data to api.day.app?"* — tap **Always Allow** so all future OTPs forward silently.
-- **Edit / Add / Remove Bark devices later**: Open **Shortcuts** → tap **`•••`** on `SimpleSmsToBark` → edit the **Text** box at the top (one Bark URL per line).
+1. **应用内设置**：先点击 App 内的 **「忽略电池优化 → 去设置」**，选择允许。
+2. **小米 / 红米（HyperOS / MIUI）**：`设置 → 应用设置 → 应用管理 → 简转短信 → 省电策略 → 无限制`，并开启 **自启动**。
+3. **华为 / 荣耀（HarmonyOS / MagicOS）**：`设置 → 应用和服务 → 应用启动管理 → 简转短信 → 关闭自动管理`，手动勾选 **允许自启动、允许关联启动、允许后台活动**。
+4. **OPPO / 一加 / 真我（ColorOS）**：`应用详情 → 耗电管理 → 允许完全后台行为` + 开启 **允许自启动**。
+5. **vivo / iQOO（OriginOS）**：`应用信息 → 电池 → 允许后台高耗电` + 开启 **自启动**。
+6. **后台加锁**：在多任务（最近任务）界面下拉或长按本应用卡片，点击「锁定」。
 
 ---
 
-## FAQ
+## iPhone → Bark 短信转发（iOS 快捷指令保姆级教程）
 
-**Q: Why didn't a normal promotional SMS get forwarded?**  
-A: By default, **Only forward verification codes** (`仅转发验证码短信`) is enabled to keep your iPhone quiet. Turn that switch off if you want every SMS forwarded.
+> 由于苹果 iOS 系统沙盒不允许任何第三方 App 后台读取或监听短信，因此 iOS 端无法做成独立转发 App；但利用苹果自带的 **「快捷指令自动化」** 同样可以实现验证码自动转发！  
+> **系统要求**：推荐使用 **iOS 17 及以上**（支持「立即运行」全自动静默转发；iOS 16 及以下收到短信时会弹出一次确认提示）。
 
-**Q: Does this work with a self-hosted Bark server?**  
-A: Yes! Both `https://` and `http://` (with custom ports) are supported.
+为了让不会手动配 POST / JSON 的朋友也能轻松上手，我们提供了**已通过苹果官方签名的一键导入快捷指令**，导入时会自动弹窗引导填 Bark 地址（支持填多个）：
 
-**Q: Is my SMS data safe?**  
-A: All code is open-source and auditable. The app contains no telemetry, ads, or intermediate servers. For maximum privacy, you can self-host [bark-server](https://github.com/Finb/bark-server) and point SimpleSmsBark directly to your own server.
+### 第 1 步：一键导入快捷指令并填写 Bark 地址
+1. 在**发件 iPhone** 上直接点击官方 iCloud 链接：  
+   👉 **[一键添加「简转短信」快捷指令（iCloud）](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)**  
+   *（离线备用文件：[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)）*
+2. 点击 **「设置快捷指令」**。
+3. 在弹出的引导输入框里，粘贴接收端 iPhone 的 **Bark 推送地址**（例如 `https://api.day.app/你的Key`）：
+   - 如需**同时推送给多台 iPhone**，换行粘贴多个 Bark 地址即可（每行一个）。
+   - 注意把 Bark 首页复制过来末尾自带的 `/这里改成你自己的推送内容` 删掉，只保留到 Key 为止（如 `https://api.day.app/AbCdEf123`）。
+4. 点击 **「添加快捷指令」**，即自动写入手机！
+
+### 第 2 步：绑定「收到短信」自动化触发器（30 秒）
+1. 打开 iPhone 自带的 **「快捷指令」** App → 点击底部 **「自动化」** → 点右上角 **`+`** → 下滑选择 **「信息」**。
+2. 设置触发条件：
+   - **发件人**：保持空白（不要填，这样所有号码发来的验证码都会触发）。
+   - **信息包含**：填入 `验证码`。
+   - 勾选下方的 **「立即运行」**（可顺手关闭「运行时通知」，更加静默不打扰）。
+3. 点击右上角 **「下一步」** → 选择 **「新建空白自动化」**。
+4. 点击 **「添加操作」**，搜索并选择 **「运行快捷指令」**：
+   - 点击浅蓝色的「快捷指令」，选择刚刚导入的 **`SimpleSmsToBark`**。
+   - 点击该操作上的展开箭头 **`>`**，确认 **「输入」** 为 **「快捷指令输入」**（若未自动填入，手动点一下选「快捷指令输入」）。
+5. 点击右上角 **「完成」**，大功告成！
+
+> **同时覆盖中英文验证码技巧**：如果你想同时转发英文短信验证码，重复「第 2 步」再建一条自动化，把「信息包含」设为 `code`，同样指向 `SimpleSmsToBark` 即可。
+
+### 第 3 步：首次运行授权与后期管理
+- **首次运行弹窗**：第一次收到验证码自动触发时，iOS 可能会弹窗询问「允许 SimpleSmsToBark 向 api.day.app 发送数据吗？」，请务必选择 **「始终允许」**，之后就会彻底静默自动转发。
+- **以后修改 / 增删 Bark 设备**：打开「快捷指令」App → 点击 `SimpleSmsToBark` 右上角的 **`•••`** → 直接修改顶部第一个「文本」框里的 Bark 地址即可（每行一个）。
 
 ---
 
-## Build from Source
+## 常见问题（FAQ）
 
-Requirements: **JDK 17** and **Android SDK (API 34)**.
+**Q：为什么普通快递或营销短信没有转发？**  
+A：默认开启了「**仅转发验证码短信**」开关，减少垃圾短信打扰。如果你希望所有短信都转发到 iPhone，把该开关关闭即可。
+
+**Q：支持自建 Bark 服务器吗？**  
+A：完全支持，兼容 `https://` 与 `http://` 以及自定义端口。
+
+**Q：短信内容安全吗？会不会泄露？**  
+A：本项目全部源码开源，无任何广告、统计或中转服务器，短信仅从你的安卓手机直接发往你的 Bark 地址。如果你对隐私有更高要求，可以自行部署开源的 [bark-server](https://github.com/Finb/bark-server) 并将地址填入本应用。
+
+---
+
+## 本地自行编译
+
+环境要求：**JDK 17** 与 **Android SDK（API 34）**。
 
 ```bash
 git clone https://github.com/Richie789/simple-sms-bark.git
 cd simple-sms-bark
 
-# Run unit tests
+# 运行单元测试
 ./gradlew testDebugUnitTest
 
-# Build Release APK
+# 编译 Release APK
 ./gradlew assembleRelease
-# Output: app/build/outputs/apk/release/app-release.apk
+# 生成路径：app/build/outputs/apk/release/app-release.apk
 ```
 
 ---
 
-## License
+## 开源协议
 
-Released under the [MIT License](LICENSE).
+本项目基于 [MIT License](LICENSE) 开源。

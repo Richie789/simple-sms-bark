@@ -4,7 +4,7 @@
 
 **Android端末に届いた認証コード（OTP）を、[Bark](https://github.com/Finb/Bark) 経由で iPhone に即座にプッシュ通知する超シンプルな Android アプリ。**
 
-[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | 日本語
+[简体中文](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md) | 日本語
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com/)

@@ -4,7 +4,7 @@
 
 **專為「Android 手機收驗證碼 → iPhone 即時彈窗查看」打造的極簡原生 Android 簡訊轉發工具，基於 [Bark](https://github.com/Finb/Bark) 推播。**
 
-[English](README.md) | [简体中文](README.zh-CN.md) | 繁體中文 | [日本語](README.ja.md)
+[简体中文](README.md) | [English](README.en.md) | 繁體中文 | [日本語](README.ja.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026%2B)-green.svg)](https://developer.android.com/)
