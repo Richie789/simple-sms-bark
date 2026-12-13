@@ -79,22 +79,40 @@ Android vendors aggressively kill background apps when the screen is locked. To 
 
 ---
 
-## iPhone → Bark (iOS Shortcuts Solution)
+## iPhone → Bark (iOS Shortcuts Guide)
 
-> Because Apple's iOS sandbox does not allow any third-party App Store app to read or intercept incoming SMS messages, iOS forwarding is powered by Apple's built-in **Shortcuts Automation** (fully automatic on iOS 17+).
+> Because Apple's iOS sandbox does not allow any third-party app to read incoming SMS in the background, iOS forwarding uses Apple's built-in **Shortcuts Automation**.  
+> **Requirement**: **iOS 17 or later** is recommended for fully silent background execution (**Run Immediately**). On iOS 16 and earlier, iOS will ask for confirmation before running.
 
-To save you from configuring JSON/POST actions manually, we provide an **Apple-signed, one-tap installable Shortcut**:
+To save you from building POST/JSON requests by hand, we provide an **Apple-signed, one-tap Shortcut** that prompts for your Bark URL(s) on import:
 
-### Step 1: One-Tap Import the Shortcut
-1. On your sender iPhone, open this iCloud link: 👉 **[Add SimpleSmsToBark Shortcut (iCloud)](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)** *(offline backup: [SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut))*.
-2. Tap **Set Up Shortcut** — iOS will prompt you to paste your receiver's **Bark URL(s)** (supports multiple Bark URLs, one per line).
-3. Tap **Add Shortcut**.
+### Step 1: One-Tap Import & Enter Bark URL(s)
+1. On your **sender iPhone**, open the official iCloud link:  
+   👉 **[Add `SimpleSmsToBark` Shortcut (iCloud)](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)**  
+   *(Offline backup: [SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut))*
+2. Tap **Set Up Shortcut**.
+3. Paste the receiver iPhone's **Bark URL** (e.g., `https://api.day.app/YOUR_KEY`).
+   - To forward to **multiple iPhones**, paste multiple Bark URLs **one per line**.
+   - Make sure to remove any trailing example text like `/Example content` so only `https://api.day.app/YOUR_KEY` remains.
+4. Tap **Add Shortcut**.
 
-### Step 2: Connect the SMS Automation Trigger (20 Seconds)
-1. Open the iOS **Shortcuts** app → **Automation** tab → tap **`+`** → choose **Message**.
-2. Set **Message Contains** to `code` (or `验证码` for Chinese OTPs), and select **Run Immediately** (so it runs silently in the background without asking).
-3. Tap **Next** → **New Blank Automation** → add **one action**: **Run Shortcut** → select **`SimpleSmsToBark`**, and pass **Shortcut Input** as its input.
-4. Tap **Done**!
+### Step 2: Create the "When I Get a Message" Automation (30 Seconds)
+1. Open Apple's **Shortcuts** app → tap the **Automation** tab at the bottom → tap **`+`** in the top-right corner → choose **Message**.
+2. Configure the trigger:
+   - **Sender**: Leave blank (so OTPs from any number will match).
+   - **Message Contains**: Enter `code` (or `验证码` for Chinese OTPs).
+   - Select **Run Immediately** (and optionally turn off *Notify When Run* for silent delivery).
+3. Tap **Next** → **New Blank Automation**.
+4. Tap **Add Action**, search for **Run Shortcut**, and select it:
+   - Tap the light-blue **Shortcut** placeholder and choose **`SimpleSmsToBark`**.
+   - Tap the `>` disclosure arrow on the action and verify **Input** is set to **Shortcut Input**.
+5. Tap **Done** in the top-right corner.
+
+> **Tip (Multiple Keywords)**: Want to match both English (`code`) and Chinese (`验证码`) OTPs? Simply repeat Step 2 to create a second automation with the other keyword, pointing to the exact same `SimpleSmsToBark` shortcut.
+
+### Step 3: First-Run Permission & Managing Bark URLs Later
+- **First-run prompt**: The very first time it runs, iOS may ask *"Allow SimpleSmsToBark to send data to api.day.app?"* — tap **Always Allow** so all future OTPs forward silently.
+- **Edit / Add / Remove Bark devices later**: Open **Shortcuts** → tap **`•••`** on `SimpleSmsToBark` → edit the **Text** box at the top (one Bark URL per line).
 
 ---
 

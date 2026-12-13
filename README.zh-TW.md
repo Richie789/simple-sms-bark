@@ -71,13 +71,32 @@
 
 ---
 
-## iPhone → Bark 簡訊轉發（iOS 捷徑一鍵匯入）
+## iPhone → Bark 簡訊轉發（iOS 捷徑完整教學）
 
-> 由於 iOS 系統限制第三方 App 讀取簡訊，我們提供已由蘋果官方簽署的捷徑檔，匯入時會自動彈窗引導填寫 Bark 位址（支援多行填多個）：
+> 由於 iOS 系統限制第三方 App 背景讀取簡訊，可搭配蘋果內建的 **「捷徑自動化」** 實現自動轉發。  
+> **系統建議**：**iOS 17 及以上**支援「立即執行」全自動靜默轉發；iOS 16 以下執行前會跳出確認通知。
 
-1. 在 iPhone 直接點擊 iCloud 連結 👉 **[一鍵加入「簡轉簡訊」捷徑](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)** *（備用檔案：[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)）*，依提示貼上接收端 Bark 網址並點「加入捷徑」。
-2. 開啟「捷徑」App →「自動化」→「+」→「訊息」，設定「訊息包含」為 `驗證碼`（或 `验证码` / `code`），勾選 **「立即執行」**。
-3. 新增單一動作 **「執行捷徑」** 選擇 `SimpleSmsToBark`，輸入設為「捷徑輸入」，點「完成」即可。
+### 步驟 1：一鍵匯入捷徑並填入 Bark 網址
+1. 在**發件 iPhone** 直接點擊官方 iCloud 連結：  
+   👉 **[一鍵加入「簡轉簡訊」捷徑（iCloud）](https://www.icloud.com/shortcuts/5a0e4b529bf444518f3255622e8ffa40)**  
+   *（備用離線檔案：[SimpleSmsToBark.shortcut](https://github.com/Richie789/simple-sms-bark/releases/latest/download/SimpleSmsToBark.shortcut)）*
+2. 點擊 **「設定捷徑」**，貼上接收端 iPhone 的 Bark 推播網址（例如 `https://api.day.app/你的Key`，支援多行貼上多個網址同時推給多台 iPhone；請移除網址尾端的範例文字）。
+3. 點擊 **「加入捷徑」** 完成匯入。
+
+### 步驟 2：建立「收到訊息」自動化觸發器（30 秒）
+1. 開啟 iPhone 內建 **「捷徑」** App → 切換到底部 **「自動化」** → 點右上角 **`+`** → 選擇 **「訊息」**。
+2. 設定條件：
+   - **寄件人**：留空即可（所有號碼寄來的驗證碼都會觸發）。
+   - **訊息包含**：填入 `驗證碼`（如需同時覆蓋簡體或英文，可重複此步驟再建一條填 `验证码` 或 `code`）。
+   - 勾選 **「立即執行」**（建議同時關閉「執行時通知」）。
+3. 點 **下一步** → **新增空白自動化操作** → 搜尋並加入 **「執行捷徑」**：
+   - 點選捷徑名稱選擇 **`SimpleSmsToBark`**。
+   - 展開 `>` 確認「輸入」為 **「捷徑輸入」**。
+4. 點右上角 **完成** 即可生效！
+
+### 步驟 3：首次權限與後續修改
+- **首次自動觸發**：若系統詢問是否允許傳送資料至 `api.day.app`，請選擇 **「永遠允許」**。
+- **日後增刪 Bark 裝置**：開啟「捷徑」App → 點 `SimpleSmsToBark` 右上角 **`•••`** → 直接編輯第一格「文字」內的 Bark 網址（每行一個）。
 
 ---
 
