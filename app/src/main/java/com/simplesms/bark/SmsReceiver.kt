@@ -7,7 +7,7 @@ import android.provider.Telephony
 import java.util.concurrent.Executors
 
 /**
- * 接收系统短信广播，拼接长短信并在后台推送至 Bark。
+ * 接收系统短信广播：识别卡 1 / 卡 2，拼接长短信并推送到该卡对应的 N 个 Bark 目标。
  */
 class SmsReceiver : BroadcastReceiver() {
 
@@ -20,11 +20,24 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         if (!Prefs.isEnabled(context)) return
 
-        val barkUrl = Prefs.getBarkUrl(context)
-        if (barkUrl.isBlank()) return
-
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent)
         if (messages.isNullOrEmpty()) return
+
+        // 识别该短信来自卡 1 还是卡 2
+        val resolvedSim = SimCardHelper.resolveSimFromIntent(context, intent)
+        val slotNumber = resolvedSim.slotNumber
+        val rawBarkUrls = Prefs.getSimBarkUrls(context, slotNumber)
+        val targets = BarkUrlParser.parseMultiple(rawBarkUrls).validTargets
+        if (targets.isEmpty()) {
+            // 该卡未配置 Bark 地址，按用户意图不转发
+            return
+        }
+
+        val simTag = SimCardHelper.buildSimDisplayTag(
+            slotNumber = slotNumber,
+            customLabel = Prefs.getSimLabel(context, slotNumber),
+            detectedInfo = resolvedSim.detectedInfo
+        )
 
         // 将同一发件人的多段长短信合并为一条完整内容
         val grouped = LinkedHashMap<String, StringBuilder>()
@@ -49,24 +62,34 @@ class SmsReceiver : BroadcastReceiver() {
                         continue
                     }
 
-                    val result = BarkSender.sendSms(
-                        rawBarkUrl = barkUrl,
+                    val batchResult = BarkSender.sendSmsToMultiple(
+                        targets = targets,
                         sender = sender,
                         body = fullBody,
-                        detection = detection
+                        detection = detection,
+                        simTag = simTag
                     )
 
-                    val status = if (result.success) {
-                        if (detection.code != null) "已转发（验证码 ${detection.code}）" else "已转发"
-                    } else {
-                        "失败：${result.message}"
+                    val codePart = if (detection.code != null) "验证码 ${detection.code} · " else ""
+                    val status = when {
+                        batchResult.allSuccess ->
+                            if (batchResult.total == 1) {
+                                "${codePart}已转发"
+                            } else {
+                                "${codePart}已转发至 ${batchResult.successCount}/${batchResult.total} 个 Bark"
+                            }
+                        batchResult.anySuccess ->
+                            "${codePart}部分成功 (${batchResult.successCount}/${batchResult.total})：${batchResult.lastError}"
+                        else ->
+                            "失败：${batchResult.lastError ?: "未知错误"}"
                     }
 
+                    val logSender = "[卡$slotNumber] ${detection.brand ?: sender}"
                     Prefs.addLog(
                         context = appContext,
-                        sender = detection.brand ?: sender,
+                        sender = logSender,
                         body = fullBody,
-                        success = result.success,
+                        success = batchResult.allSuccess,
                         statusText = status
                     )
                     appContext.sendBroadcast(

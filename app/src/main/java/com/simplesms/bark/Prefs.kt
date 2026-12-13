@@ -18,7 +18,11 @@ data class ForwardLog(
 object Prefs {
     private const val PREF_NAME = "simple_sms_bark_prefs"
     private const val KEY_ENABLED = "forwarding_enabled"
-    private const val KEY_BARK_URL = "bark_url"
+    private const val KEY_LEGACY_BARK_URL = "bark_url"
+    private const val KEY_SIM1_BARK_URLS = "sim1_bark_urls"
+    private const val KEY_SIM2_BARK_URLS = "sim2_bark_urls"
+    private const val KEY_SIM1_LABEL = "sim1_label"
+    private const val KEY_SIM2_LABEL = "sim2_label"
     private const val KEY_ONLY_CODE = "only_verification_code"
     private const val KEY_LOGS = "forward_logs"
     private const val MAX_LOGS = 20
@@ -33,11 +37,44 @@ object Prefs {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
     }
 
-    fun getBarkUrl(context: Context): String =
-        prefs(context).getString(KEY_BARK_URL, "") ?: ""
+    /**
+     * 获取指定卡槽（1 = 卡1，2 = 卡2）配置的 Bark 地址文本（支持多行）。
+     * 自动兼容 v1.0.0 的旧单卡 bark_url 配置并迁移到卡 1。
+     */
+    fun getSimBarkUrls(context: Context, slotNumber: Int): String {
+        val p = prefs(context)
+        if (slotNumber == 1) {
+            if (!p.contains(KEY_SIM1_BARK_URLS) && p.contains(KEY_LEGACY_BARK_URL)) {
+                val legacy = p.getString(KEY_LEGACY_BARK_URL, "").orEmpty().trim()
+                if (legacy.isNotEmpty()) {
+                    p.edit().putString(KEY_SIM1_BARK_URLS, legacy).apply()
+                    return legacy
+                }
+            }
+            return p.getString(KEY_SIM1_BARK_URLS, "").orEmpty()
+        }
+        return p.getString(KEY_SIM2_BARK_URLS, "").orEmpty()
+    }
 
-    fun setBarkUrl(context: Context, url: String) {
-        prefs(context).edit().putString(KEY_BARK_URL, url.trim()).apply()
+    fun setSimBarkUrls(context: Context, slotNumber: Int, urlsText: String) {
+        val key = if (slotNumber == 1) KEY_SIM1_BARK_URLS else KEY_SIM2_BARK_URLS
+        prefs(context).edit().putString(key, urlsText.trim()).apply()
+    }
+
+    fun getSimLabel(context: Context, slotNumber: Int): String {
+        val key = if (slotNumber == 1) KEY_SIM1_LABEL else KEY_SIM2_LABEL
+        return prefs(context).getString(key, "").orEmpty()
+    }
+
+    fun setSimLabel(context: Context, slotNumber: Int, label: String) {
+        val key = if (slotNumber == 1) KEY_SIM1_LABEL else KEY_SIM2_LABEL
+        prefs(context).edit().putString(key, label.trim()).apply()
+    }
+
+    fun hasAnyValidBarkTarget(context: Context): Boolean {
+        val sim1 = BarkUrlParser.parseMultiple(getSimBarkUrls(context, 1)).validTargets
+        val sim2 = BarkUrlParser.parseMultiple(getSimBarkUrls(context, 2)).validTargets
+        return sim1.isNotEmpty() || sim2.isNotEmpty()
     }
 
     fun isOnlyVerificationCode(context: Context): Boolean =

@@ -14,25 +14,70 @@ object BarkSender {
         val message: String
     )
 
+    data class BatchSendResult(
+        val total: Int,
+        val successCount: Int,
+        val lastError: String?
+    ) {
+        val allSuccess: Boolean get() = total > 0 && successCount == total
+        val anySuccess: Boolean get() = successCount > 0
+    }
+
     /**
-     * 向 Bark 发送推送，自动携带验证码复制字段与时效性提醒。
-     * 网络波动时自动重试最多 3 次。
+     * 批量推送至同一张 SIM 卡对应的 N 个 Bark 目标。
      */
-    fun sendSms(
-        rawBarkUrl: String,
+    fun sendSmsToMultiple(
+        targets: List<BarkUrlParser.ParseResult>,
         sender: String,
         body: String,
         detection: SmsCodeDetector.DetectionResult,
+        simTag: String,
         maxRetries: Int = 3
-    ): SendResult {
-        val parsed = BarkUrlParser.parse(rawBarkUrl).getOrElse { err ->
-            return SendResult(false, err.message ?: "Bark 地址无效")
+    ): BatchSendResult {
+        if (targets.isEmpty()) {
+            return BatchSendResult(0, 0, "未配置 Bark 地址")
         }
 
-        val title = buildTitle(sender, detection)
+        var successCount = 0
+        var lastError: String? = null
+
+        for (target in targets) {
+            val res = sendToTarget(
+                postUrl = target.postUrl,
+                sender = sender,
+                body = body,
+                detection = detection,
+                simTag = simTag,
+                maxRetries = maxRetries
+            )
+            if (res.success) {
+                successCount++
+            } else {
+                lastError = res.message
+            }
+        }
+
+        return BatchSendResult(
+            total = targets.size,
+            successCount = successCount,
+            lastError = lastError
+        )
+    }
+
+    private fun sendToTarget(
+        postUrl: String,
+        sender: String,
+        body: String,
+        detection: SmsCodeDetector.DetectionResult,
+        simTag: String,
+        maxRetries: Int
+    ): SendResult {
+        val title = buildTitle(sender, detection, simTag)
+        val fullBody = if (simTag.isNotBlank()) "[$simTag]\n$body" else body
+
         val payload = JSONObject().apply {
             put("title", title)
-            put("body", body)
+            put("body", fullBody)
             put("group", if (detection.isVerificationSms) "短信验证码" else "短信转发")
             put("level", "timeSensitive")
             put("isArchive", 1)
@@ -56,7 +101,7 @@ object BarkSender {
                 }
             }
 
-            val result = postJson(parsed.postUrl, payload.toString())
+            val result = postJson(postUrl, payload.toString())
             if (result.success) {
                 return result
             }
@@ -66,12 +111,17 @@ object BarkSender {
         return SendResult(false, lastError)
     }
 
-    private fun buildTitle(sender: String, detection: SmsCodeDetector.DetectionResult): String {
+    internal fun buildTitle(
+        sender: String,
+        detection: SmsCodeDetector.DetectionResult,
+        simTag: String
+    ): String {
         val source = detection.brand ?: sender.ifBlank { "短信" }
+        val suffix = if (simTag.isNotBlank()) " [$simTag]" else ""
         return if (!detection.code.isNullOrBlank()) {
-            "验证码 ${detection.code} · $source"
+            "验证码 ${detection.code} · $source$suffix"
         } else {
-            "来自 $source 的短信"
+            "来自 $source 的短信$suffix"
         }
     }
 
@@ -99,7 +149,6 @@ object BarkSender {
             }.orEmpty()
 
             if (httpCode in 200..299) {
-                // Bark 返回 JSON 如 {"code":200,"message":"success"}
                 val barkCode = try {
                     JSONObject(respBody).optInt("code", 200)
                 } catch (_: Exception) {

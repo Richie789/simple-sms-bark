@@ -40,4 +40,23 @@ class BarkUrlParserTest {
         assertTrue(BarkUrlParser.parse("").isFailure)
         assertTrue(BarkUrlParser.parse("https://api.day.app/push").isFailure)
     }
+
+    @Test
+    fun parseMultipleLinesWithDedupAndInvalidReporting() {
+        val input = """
+            https://api.day.app/KeyOne111/示例文本
+            https://api.day.app/KeyTwo222/
+            https://api.day.app/KeyOne111
+            https://api.day.app/push
+            MyKeyThree333
+        """.trimIndent()
+
+        val result = BarkUrlParser.parseMultiple(input)
+        assertEquals(3, result.validTargets.size)
+        assertEquals("https://api.day.app/KeyOne111", result.validTargets[0].postUrl)
+        assertEquals("https://api.day.app/KeyTwo222", result.validTargets[1].postUrl)
+        assertEquals("https://api.day.app/MyKeyThree333", result.validTargets[2].postUrl)
+        assertEquals(1, result.invalidEntries.size)
+        assertEquals(4, result.invalidEntries[0].lineNumber)
+    }
 }

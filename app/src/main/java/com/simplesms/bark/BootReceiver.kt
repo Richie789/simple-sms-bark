@@ -13,7 +13,7 @@ class BootReceiver : BroadcastReceiver() {
         if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) {
             return
         }
-        if (Prefs.isEnabled(context) && Prefs.getBarkUrl(context).isNotBlank()) {
+        if (Prefs.isEnabled(context) && Prefs.hasAnyValidBarkTarget(context)) {
             try {
                 ForwardService.start(context)
             } catch (_: Exception) {

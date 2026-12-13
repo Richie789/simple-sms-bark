@@ -3,9 +3,9 @@ package com.simplesms.bark
 import java.net.URI
 
 /**
- * 容错解析用户粘贴的 Bark 推送地址。
+ * 容错解析用户粘贴的单个或多个 Bark 推送地址。
  *
- * 支持以下常见粘贴形式：
+ * 支持每行一个 Bark 地址（也兼容逗号/分号分隔），支持以下粘贴形式：
  * 1. Bark App 直接复制的示例链接：https://api.day.app/YOUR_KEY/这里改成你自己的推送内容
  * 2. 标准带 Key 链接：https://api.day.app/YOUR_KEY/
  * 3. 自建服务器链接：https://bark.example.com:8080/YOUR_KEY/测试
@@ -20,6 +20,45 @@ object BarkUrlParser {
         val deviceKey: String,
         val baseUrl: String
     )
+
+    data class InvalidEntry(
+        val lineNumber: Int,
+        val raw: String,
+        val reason: String
+    )
+
+    data class MultiParseResult(
+        val validTargets: List<ParseResult>,
+        val invalidEntries: List<InvalidEntry>
+    )
+
+    fun parseMultiple(rawInput: String): MultiParseResult {
+        val valid = LinkedHashMap<String, ParseResult>()
+        val invalid = ArrayList<InvalidEntry>()
+
+        val lines = rawInput.split(Regex("[\\r\\n,;，；]+"))
+        lines.forEachIndexed { index, raw ->
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return@forEachIndexed
+            val res = parse(trimmed)
+            if (res.isSuccess) {
+                val parsed = res.getOrThrow()
+                valid[parsed.postUrl] = parsed
+            } else {
+                invalid.add(
+                    InvalidEntry(
+                        lineNumber = index + 1,
+                        raw = trimmed,
+                        reason = res.exceptionOrNull()?.message ?: "地址格式有误"
+                    )
+                )
+            }
+        }
+        return MultiParseResult(
+            validTargets = valid.values.toList(),
+            invalidEntries = invalid
+        )
+    }
 
     fun parse(rawInput: String): Result<ParseResult> {
         val trimmed = rawInput.trim()
@@ -63,7 +102,6 @@ object BarkUrlParser {
                 return Result.failure(IllegalArgumentException("链接缺少 Bark Key，请从 Bark App 复制完整地址"))
             }
 
-            // 第一段通常是 Device Key（如果是 /push 接口则不支持无 Key）
             val deviceKey = segments[0]
             if (deviceKey.equals("push", ignoreCase = true)) {
                 return Result.failure(IllegalArgumentException("请粘贴包含您专属 Key 的 Bark 链接"))
