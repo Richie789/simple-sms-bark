@@ -36,6 +36,14 @@
 
 ---
 
+## 界面预览
+
+| 主页（卡 1 配置） | 主页（卡 2 配置） | 独立转发记录页 |
+| :---: | :---: | :---: |
+| <img src="docs/images/android-home-sim1.png" width="220" alt="主页卡1" /> | <img src="docs/images/android-home-sim2.png" width="220" alt="主页卡2" /> | <img src="docs/images/android-logs-sim1.png" width="220" alt="转发记录" /> |
+
+---
+
 ## 3 步快速上手
 
 ### 第 1 步：在 iPhone 上准备 Bark

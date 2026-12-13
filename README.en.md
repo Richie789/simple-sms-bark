@@ -33,6 +33,14 @@ Many existing SMS forwarders are feature-packed Swiss Army knives with 20+ chann
 
 ---
 
+## Screenshots
+
+| Home (SIM 1) | Home (SIM 2) | Forwarding Logs |
+| :---: | :---: | :---: |
+| <img src="docs/images/android-home-sim1.png" width="220" alt="Home SIM 1" /> | <img src="docs/images/android-home-sim2.png" width="220" alt="Home SIM 2" /> | <img src="docs/images/android-logs-sim1.png" width="220" alt="Forwarding Logs" /> |
+
+---
+
 ## Quick Start (3 Steps)
 
 ### Step 1: Set up Bark on your iPhone

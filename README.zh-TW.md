@@ -33,6 +33,14 @@
 
 ---
 
+## 介面預覽
+
+| 首頁（卡 1） | 首頁（卡 2） | 獨立轉發紀錄頁 |
+| :---: | :---: | :---: |
+| <img src="docs/images/android-home-sim1.png" width="220" /> | <img src="docs/images/android-home-sim2.png" width="220" /> | <img src="docs/images/android-logs-sim1.png" width="220" /> |
+
+---
+
 ## 3 步驟快速上手
 
 ### 步驟 1：在 iPhone 上安裝 Bark

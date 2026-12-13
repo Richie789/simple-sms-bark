@@ -32,6 +32,14 @@
 
 ---
 
+## スクリーンショット
+
+| ホーム（SIM 1） | ホーム（SIM 2） | 転送履歴 |
+| :---: | :---: | :---: |
+| <img src="docs/images/android-home-sim1.png" width="220" /> | <img src="docs/images/android-home-sim2.png" width="220" /> | <img src="docs/images/android-logs-sim1.png" width="220" /> |
+
+---
+
 ## 3 ステップ導入ガイド
 
 ### ステップ 1：iPhone に Bark をインストール
